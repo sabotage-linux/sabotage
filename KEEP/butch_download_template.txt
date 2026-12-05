@@ -59,11 +59,13 @@ IFS='
 '
 for m in $SCP_MIRRORS ; do
 	IFS=' '
-	cmd=$(printf "$m" "$tarball" "$C"/"$tarball")
-	$cmd </dev/null && check_tarball "$C"/"$tarball" && {
+	cmd=$(printf "$m" "$tarball" "$C"/"$tarball.wip")
+	$cmd </dev/null && check_tarball "$C"/"$tarball.wip" && {
 		echo "successfully downloaded from SCP_MIRROR $n"
+		mv "$C"/"$tarball".wip "$C"/"$tarball"
 		exit 0
 	}
+	rm -f "$C"/"$tarball".wip
 	n=$(($n + 1))
 IFS='
 '
