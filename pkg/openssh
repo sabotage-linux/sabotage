@@ -5,7 +5,7 @@ http://ftp.spline.de/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz
 [vars]
 filesize=2355372
 sha512=70696ed12bd1be04f67440415528f1ced1ef68c8ee7836e587395618d0992f3fd20c9498c44d46ad9f5806b9a73ce256fd6a2807f9c5c02e6496cf06816c749e
-pkgver=16
+pkgver=17
 service=openssh
 serviceflags="--down --log"
 
@@ -15,6 +15,7 @@ libressl
 [build]
 patch -p1 < "$K"/openssh-sys_param.patch
 patch -p1 < "$K"/openssh-proxychains-ipcheck.patch
+patch -p1 < "$K"/openssh-libressl-randbytes-recursion.patch
 
 # prevent from installing some things (keysign and maybe others) setuid.
 sed -i 's@-m 4711@-m 0750@g' Makefile.in

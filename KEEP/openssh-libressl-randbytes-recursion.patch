@@ -1,0 +1,45 @@
+--- a/openbsd-compat/bsd-getentropy.c
++++ b/openbsd-compat/bsd-getentropy.c
+@@ -42,6 +42,20 @@
+ _ssh_compat_getentropy(void *s, size_t len)
+ {
+ #if defined(WITH_OPENSSL) && defined(OPENSSL_PRNG_ONLY)
++	/*
++	 * LibreSSL RAND_bytes() is implemented as arc4random_buf().
++	 * arc4random_buf() seeds itself through this function, so calling
++	 * RAND_bytes() here recurses until the stack overflows. Prefer the
++	 * operating system entropy source.
++	 */
++#ifdef HAVE_GETENTROPY
++	if (getentropy(s, len) == 0)
++		return 0;
++#endif
++#ifdef HAVE_GETRANDOM
++	if ((ssize_t)getrandom(s, len, 0) == (ssize_t)len)
++		return 0;
++#endif
+ 	if (RAND_bytes(s, len) <= 0)
+ 		fatal("Couldn't obtain random bytes (error 0x%lx)",
+ 		    (unsigned long)ERR_get_error());
+@@ -50,10 +64,6 @@
+ 	ssize_t r;
+ 	size_t o = 0;
+ 
+-#ifdef WITH_OPENSSL
+-	if (RAND_bytes(s, len) == 1)
+-		return 0;
+-#endif
+ #ifdef HAVE_GETENTROPY
+ 	if ((r = getentropy(s, len)) == 0)
+ 		return 0;
+@@ -62,6 +72,10 @@
+ 	if ((r = getrandom(s, len, 0)) > 0 && (size_t)r == len)
+ 		return 0;
+ #endif /* HAVE_GETRANDOM */
++#ifdef WITH_OPENSSL
++	if (RAND_bytes(s, len) == 1)
++		return 0;
++#endif
+ 
+ 	if ((fd = open(SSH_RANDOM_DEV, O_RDONLY)) == -1) {
+ 		save_errno = errno;
