@@ -8,12 +8,10 @@ if [ "$DEBUGBUILD" = "1" ] ; then
         # we don't care to check for gcc3 here as this is likely only used after stage1 is ready
 	optcflags="-O0 -g3 -gdwarf-3"
 	optldflags=
-	return 0
 elif [ "$TESTBUILD" = "1" ] ; then
 	optcflags="-O0 -g0"
 	optldflags=
-	return 0
-fi
+else
 
 is_gcc3() {
 	local mycc="$CC"
@@ -77,6 +75,8 @@ fi
 if [ "$SECURE" = 1 ] ; then
 	optcflags="$optcflags -fPIE -fstack-protector"
 	optldflags="$optldflags -fpie"
+fi
+
 fi
 
 if [ "$STATICBUILD" = 1 ] ; then
