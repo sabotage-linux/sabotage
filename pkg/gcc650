@@ -80,6 +80,13 @@ fi
 
 "$K"/libibertyfix libiberty
 
+# fix libgcc being built with -g appended to CFLAGS (overrides earlier -g0)
+# which results in dwarf5 in the libgcc object files, contaminating everything
+# it produces. we cant override LIBGCC2_DEBUG_CFLAGS via make environment,
+# because the files does set .NOEXPORT: and MAKEOVERRIDES=. ,blocking
+# propagation of external command line vars.
+sed -i 's/^LIBGCC2_DEBUG_CFLAGS = -g$/LIBGCC2_DEBUG_CFLAGS = -g0/' libgcc/Makefile.in
+
 config_arch_flags=
 config_arch_target_cflags=
 config_arch_target_ldflags=
