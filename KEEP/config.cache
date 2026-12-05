@@ -1121,7 +1121,6 @@ ac_cv_lib_socket_socket=${ac_cv_lib_socket_socket='no'}
 ac_cv_lib_unknown___tgoto=${ac_cv_lib_unknown___tgoto='no'}
 ac_cv_lib_util_getloadavg=${ac_cv_lib_util_getloadavg='no'}
 ac_cv_lib_xcurses_initscr=${ac_cv_lib_xcurses_initscr='no'}
-ac_cv_libc_defines___progname=${ac_cv_libc_defines___progname='no'}
 ac_cv_libc_defines_sys_errlist=${ac_cv_libc_defines_sys_errlist='no'}
 ac_cv_libc_defines_sys_nerr=${ac_cv_libc_defines_sys_nerr='no'}
 ac_cv_member_HEADER_ad=${ac_cv_member_HEADER_ad='no'}
