@@ -296,6 +296,20 @@ launch_build() {
 	return 1
 }
 
+if [ -z "$DEPS" ] ; then
+	# if someone uses get mode we assume he wants only the packages
+	if [ $mode = get ] ; then DEPS=build:run
+	else DEPS=build:host:run
+	fi
+fi
+
+for x_ in $args ; do
+	test -r "$S"/pkg/"$x_" || die "$S/pkg/$x_ does not exist or no read permission!"
+	if [ -z "$CROSS_COMPILE" ] ; then
+		case "$x_" in stage[0-9]) DEPS="$DEPS":"$x_" ;; esac
+	fi
+done
+
 # if TMPDIR is set, most mktemp impl's use that
 check_access /dev/shm w && export TMPDIR=/dev/shm
 setup_pipe "3"
@@ -353,20 +367,6 @@ if test $mode = outdated || test $mode = update ; then
 	mode=build
 	force=true
 fi
-
-if [ -z "$DEPS" ] ; then
-	# if someone uses get mode we assume he wants only the packages
-	if [ $mode = get ] ; then DEPS=build:run
-	else DEPS=build:host:run
-	fi
-fi
-
-for x_ in $args ; do
-	test -r "$S"/pkg/"$x_" || die "$S/pkg/$x_ does not exist or no read permission!"
-	if [ -z "$CROSS_COMPILE" ] ; then
-		case "$x_" in stage[0-9]) DEPS="$DEPS":"$x_" ;; esac
-	fi
-done
 
 deps=$($AWKPROG -f "$BINDIR"/butch-deps -v omitinstalled=1 $args)
 test $? = 0 || die "butch deps failed"
