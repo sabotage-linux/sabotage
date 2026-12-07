@@ -1,10 +1,10 @@
 [mirrors]
-http://download.tuxfamily.org/chrony/chrony-3.2.tar.gz
+http://download.tuxfamily.org/chrony/chrony-4.5.tar.gz
 
 [vars]
-filesize=433882
-sha512=496af5bed91600f268c1a0fa577bb8c7785e485f78598b666829c674e94770c16548cec4289a2ae9d0a51191d2705eda00886cb6cccae3828aa201a49d4783a4
-pkgver=5
+filesize=620287
+sha512=58a449e23186da799064b16ab16f799c1673296984b152b43e87c620d86e272c55365e83439d410fc89e4e0ba0befd7d5c625eac78a6665813b7ea75444f71b5
+pkgver=6
 desc='versatile NTP implementation. comes with server and client'
 service=chrony
 serviceflags="--down --log"
