@@ -1,26 +1,26 @@
 [mirrors]
-https://tls.mbed.org/download/mbedtls-2.16.4-apache.tgz
+https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8/mbedtls-3.6.8.tar.bz2
 
 [vars]
-filesize=2692484
-sha512=7b72a83c941bcb2b6b7710e00e68e390ee3c856eff957ff1608fe9d59c4d40b36f536283a83d3a1c4fe53dc268e877a56360f3654d226f967a881287df3dcbe7
-pkgver=8
-tardir=mbedtls-2.16.4
+filesize=5558127
+sha512=3d306b704a1bc95497e40998678a99c8a68aee79997092cd43f844ac02933c1ca164ac8d81976a36b607f7905d1d71d29eb062533c57ea6d77e1aec8956dc3a1
+pkgver=9
+tarball=mbedtls-3.6.8.tar.bz2
+tardir=mbedtls-3.6.8
+desc='tls library for embedded systems, used by hiawatha'
 
-[deps]
+[deps.host]
+cmake
 
 [build]
-# NOTE: the mirror requires tls, download with curl:
-# 	USE_CURL=1 butch install mbedtls
 # hiawatha requires these options (see USE_SYSTEM_MBEDTLS in its
-# CMakeLists.txt)
-echo "#define MBEDTLS_THREADING_C" >> include/mbedtls/config.h
-echo "#define MBEDTLS_THREADING_PTHREAD" >> include/mbedtls/config.h
+# CMakeLists.txt). mbedtls 3.x config lives in include/mbedtls/mbedtls_config.h
+sed -i 's@^//#define MBEDTLS_THREADING_C@#define MBEDTLS_THREADING_C@' include/mbedtls/mbedtls_config.h
+sed -i 's@^//#define MBEDTLS_THREADING_PTHREAD@#define MBEDTLS_THREADING_PTHREAD@' include/mbedtls/mbedtls_config.h
+grep -q "^#define MBEDTLS_THREADING_C" include/mbedtls/mbedtls_config.h || echo "#define MBEDTLS_THREADING_C" >> include/mbedtls/mbedtls_config.h
+grep -q "^#define MBEDTLS_THREADING_PTHREAD" include/mbedtls/mbedtls_config.h || echo "#define MBEDTLS_THREADING_PTHREAD" >> include/mbedtls/mbedtls_config.h
 
-# build the library and all binaries statically (includes
-# mbedtls_selftest)
-sed -i 's@^\.SILENT:.*$@@' library/Makefile programs/Makefile Makefile
-make -j$MAKE_THREADS no_test CFLAGS="$optcflags" LDFLAGS="$optldflags"
-
+mkdir -p build && cd build
+cmake -DENABLE_PROGRAMS=ON -DENABLE_TESTING=OFF -DCMAKE_INSTALL_PREFIX="$butch_prefix" -DCMAKE_BUILD_TYPE=Release ..
+make -j$MAKE_THREADS
 make DESTDIR="$butch_install_dir" install
-
