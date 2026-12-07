@@ -1,10 +1,10 @@
 [mirrors]
-http://ftp.gnu.org/gnu/wget/wget-1.21.3.tar.gz
+https://ftp.gnu.org/gnu/wget/wget-1.25.0.tar.gz
 
 [vars]
-filesize=5079864
-sha512=29889ecbf590dff0f39183d9e0621741d731a554d990e5c995a4644725dca62e8e19601d40db0ef7d62ebf54e5457c7409965e4832b6e60e4ccbc9c8caa30718
-pkgver=12
+filesize=5263736
+sha512=a7ce33c07a1a206a8574b6e9ea7cc5292315df0914edbcf05a014d35ae9e3d24699a46818b409b884ada57428cf30502f4bbb3767cae2c6934e4e7fb2d0c5036
+pkgver=13
 desc='command line program for file downloads supporting various protocols'
 
 [deps]
@@ -21,6 +21,6 @@ LDFLAGS="$optldflags" \
   ./configure -C \
   --prefix="$butch_prefix" --sysconfdir=/etc \
   --disable-nls \
-  --with-ssl=openssl $xconfflags
+  --with-ssl=openssl --without-cares $xconfflags
 make -j$MAKE_THREADS V=1
 make DESTDIR="$butch_install_dir" install
