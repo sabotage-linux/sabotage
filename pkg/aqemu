@@ -11,6 +11,7 @@ qt4
 cmake
 
 [build]
+patch -p1 < "$K"/aqemu-closeevent-msg.patch
 
 sed -i 's@4.4.2@4.3.4@' CMakeLists.txt
 
