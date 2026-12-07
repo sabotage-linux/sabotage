@@ -1,0 +1,16 @@
+--- a/openssl-compat.h
++++ b/openssl-compat.h
+@@ -40,8 +40,10 @@
+ #endif /* (OPENSSL_VERSION_NUMBER < 0x10100000L) || \
+ 	(defined(LIBRESSL_VERSION_NUMBER) && LIBRESSL_VERSION_NUMBER < 0x20700000L) */
+ 
+-#if defined(LIBRESSL_VERSION_NUMBER) && LIBRESSL_VERSION_NUMBER >= 0x20700000L
+-#define BIO_get_init(b) (b)->init
+-#endif
++/* LibreSSL >= 2.7 provides BIO_get_init/BIO_set_init/BIO_get_data/
++ * BIO_set_data as real functions; the compat macros above must not
++ * expand (BIO is opaque there). The first block already excludes
++ * LibreSSL >= 2.7 via version check; this trailing define was the
++ * leftover that broke opaque BIO builds. Removed. */
+ 
+ #endif /* OPENSSL_COMPAT_H */
