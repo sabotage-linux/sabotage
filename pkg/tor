@@ -1,11 +1,10 @@
 [mirrors]
-https://dist.torproject.org/tor-0.4.7.9.tar.gz
-http://mirror.hackthissite.org/tor/tor-0.4.7.9.tar.gz
+https://dist.torproject.org/tor-0.4.9.18.tar.gz
 
 [vars]
-filesize=8073881
-sha512=c319a8139ec9089a50ec6f886db8f5479203b438b51e0632ef846de5f9bf68ed02904d4ad6a3e0a306cae36c64d763fff208de20f2215ab9d1a9eb67ab0d49db
-pkgver=26
+filesize=11189519
+sha512=fd872217afb67926a1cb109b098be01cecf250ace01ce2208aef410c67b96225c38ff33dc44d00f1be711b84bac6beeaf82f006362d52aada1c0608c958cdb06
+pkgver=27
 desc='onion router for anonymization of internet traffic'
 service=tor
 serviceflags="--down --log"
