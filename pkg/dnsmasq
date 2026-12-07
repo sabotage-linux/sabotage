@@ -1,10 +1,10 @@
 [mirrors]
-http://www.thekelleys.org.uk/dnsmasq/dnsmasq-2.80.tar.xz
+http://www.thekelleys.org.uk/dnsmasq/dnsmasq-2.91.tar.xz
 
 [vars]
-filesize=501072
-sha512=58e56beb553fc41311e5dc16d8b0eb3b6801e2bdfbcd0e7a6659703f08960b6ad10d48b0b14a4d727636faf35483e01597cff2ae49e7fe9fa9e214f437b1c068
-pkgver=3
+filesize=576820
+sha512=d8b062d28f32d0e499e551aeebba75d3ea9f6a5173d78f45292cb1ef28a5d0f7c86982d987fe25c3cee9f139023b1fd023130dddd0dc849fb0cfbd969c3b0c7f
+pkgver=4
 desc="provides DNS, DHCP, router advertisement and network boot services"
 service=dnsmasq
 serviceflags="--down --log"
