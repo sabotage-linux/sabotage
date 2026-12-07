@@ -1,0 +1,40 @@
+--- a/Modules/getpath.py
++++ b/Modules/getpath.py
+@@ -556,6 +556,26 @@
+             stdlib_dir = None
+ 
+ 
++    # SABOTAGE: staging-dir / relocated-bin skip (see KEEP patch header)
++    # Only skip executable-relative searches for INSTALLED layouts.
++    # Build-tree runs (pybuilddir.txt present next to the executable)
++    # must keep upstream build detection so shared modules are found
++    # in build/lib.<plat>-<ver> via platstdlib_dir.
++    _butch_stage = globals().get('BUTCH_STAGING_DIR', '/opt/')
++    _butch_in_build = False
++    try:
++        _butch_in_build = isfile(joinpath(executable_dir, BUILDDIR_TXT)) if executable_dir else False
++    except Exception:
++        _butch_in_build = False
++    if executable_dir and not _butch_in_build and (executable_dir.startswith(_butch_stage) or executable_dir.startswith('/bin')):
++        if not prefix:
++            prefix = PREFIX or '/'
++        if not exec_prefix:
++            exec_prefix = EXEC_PREFIX or prefix
++        executable_dir = ''
++        if not stdlib_dir_was_set_in_config:
++            stdlib_dir = None
++    
+     # First try to detect prefix by looking alongside our runtime library, if known
+     if library and not prefix:
+         library_dir = dirname(library)
+@@ -751,8 +771,8 @@
+ # QUIRK: Non-Windows replaces prefix/exec_prefix with defaults when running
+ # in build directory. This happens after pythonpath calculation.
+ if os_name != 'nt' and build_prefix:
+-    prefix = config.get('prefix') or PREFIX
+-    exec_prefix = config.get('exec_prefix') or EXEC_PREFIX or prefix
++    prefix = config.get('prefix') or PREFIX or '/'
++    exec_prefix = config.get('exec_prefix') or EXEC_PREFIX or prefix or '/'
+ 
+ 
+ # ******************************************************************************
