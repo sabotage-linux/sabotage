@@ -1,33 +1,39 @@
 [mirrors]
-http://www.freedesktop.org/software/fontconfig/release/fontconfig-2.13.92.tar.xz
+https://www.freedesktop.org/software/fontconfig/release/fontconfig-2.16.0.tar.xz
 
 [vars]
-filesize=1413128
-sha512=3c8c75ac51cb45531aa02654ce6e32e6db2650679531d2c84df00dd38425c27344599484b2625983ec55b1ba7bab3be8464d7eb75286ea3a0e97a361d2ae91d4
-pkgver=6
+filesize=1294156
+sha512=90b5c39e5eadc56a9fbddd69b2a6eaa6bf9ee5cda003091b0896e66f87f3c1be8ab4442f54d20fca7232d72f60d9578f5e5ba3f376e39b64b8a2aa7b8f13b062
+pkgver=7
+
+[deps.host]
+muon
+samurai
+pkgconf
+gperf
 
 [deps]
+gettext
 freetype
 expat
 libuuid
 
-[deps.host]
-pkgconf
-gperf
-
 [build]
-printf "all:\n\ttrue\n\ninstall:\n\ttrue\n\n" > test/Makefile.in
-[ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine) --with-sysroot=$butch_root_dir"
+mkdir build
+CFLAGS="-D_GNU_SOURCE $optcflags" LDFLAGS="$optldflags" \
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D sysconfdir=/etc \
+  -D localstatedir=/var \
+  -D doc=disabled \
+  -D nls=disabled \
+  -D tests=disabled \
+  -D tools=enabled \
+  build
 
-CFLAGS="-D_GNU_SOURCE $optcflags" \
-LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
-  ./configure -C --prefix="$butch_prefix" --sysconfdir=/etc \
-    --localstatedir=/var $xconfflags \
-    --disable-docs \
-	
-make -j$MAKE_THREADS V=1
-make DESTDIR="$butch_install_dir" install
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
 
 # turn absolute symlinks into relative
 ( cd "$butch_install_dir"/etc/fonts/conf.d
