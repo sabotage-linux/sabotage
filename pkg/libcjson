@@ -1,0 +1,19 @@
+[mirrors]
+https://github.com/DaveGamble/cJSON/archive/refs/tags/v1.7.19.tar.gz
+
+[vars]
+filesize=356247
+sha512=7b22bdd05b8e0bf8b24ab79db128dbab9f8c2c167f4b1d3073922b8ff1e0f0e8917322283d6d4091002f014f42692984f4f641761f05965d3b66fb3eca14dc46
+pkgver=1
+tarball=cJSON-1.7.19.tar.gz
+tardir=cJSON-1.7.19
+desc='ultralightweight json parser in ansi c'
+
+[deps.host]
+cmake
+
+[build]
+mkdir -p build && cd build
+cmake -DENABLE_CJSON_UTILS=ON -DENABLE_CJSON_TEST=OFF -DCMAKE_INSTALL_PREFIX="$butch_prefix" ..
+make -j$MAKE_THREADS
+make DESTDIR="$butch_install_dir" install
