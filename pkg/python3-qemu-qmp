@@ -1,0 +1,19 @@
+[mirrors]
+https://files.pythonhosted.org/packages/82/53/a7668df6a6051ecf714b3831526a8a754a3dae9a5ddea3e4f99a09547234/qemu_qmp-0.0.5.tar.gz
+
+[vars]
+filesize=81450
+sha512=996d1f85004bfb19233483630406a4784f251c48e996a62cd86e339aca3c98569048e37e724bd0b7c633bfa26c4191f7a2954fb6c311547b11500daf5d829f27
+pkgver=2
+tarball=qemu_qmp-0.0.5.tar.gz
+tardir=qemu_qmp-0.0.5
+desc='qemu qmp python library, needed offline by qemu11 mkvenv'
+
+[deps]
+python3
+
+[deps.host]
+python3-setuptools
+
+[build]
+python3 -m pip install --no-index --no-build-isolation --no-deps --prefix="$butch_prefix" --root="$butch_install_dir" .
