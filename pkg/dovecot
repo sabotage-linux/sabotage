@@ -1,9 +1,9 @@
 [mirrors]
-http://dovecot.org/releases/2.2/dovecot-2.2.36.tar.gz
+https://dovecot.org/releases/2.3/dovecot-2.3.21.tar.gz
 
 [vars]
-filesize=6239707
-sha512=327c50971e276f6013ca7f7bb59498ee88d76c9f8419bd18ee531cf10142214350fb81c6d64eaef73ee01765dd0fcf4142ab146ed67d9d7d86d5a58d41cf8db5
+filesize=7837242
+sha512=2d463c38639c3fd3d617ee5b1a4e4d0c11362339c4d4d62a5a90164a8b10bc58919545679bbf379139bdb743fdb013033abfddc1fc6401eb8099463cdc2401ca
 pkgver=14
 desc='security-focused IMAP and POP3 server'
 service=dovecot
@@ -13,7 +13,7 @@ serviceflags="--down --log"
 libressl
 
 [build]
-patch -p1 < "$K"/dovecot-libressl-engine.patch
+patch -p1 < "$K"/dovecot-libressl-no-engine.patch
 [ -n "$CROSS_COMPILE" ] && \
   xconfflags="--host=$($CC -dumpmachine) \
   --with-sysroot=$butch_root_dir"
