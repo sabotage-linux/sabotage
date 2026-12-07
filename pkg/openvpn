@@ -1,14 +1,15 @@
 [mirrors]
-https://swupdate.openvpn.org/community/releases/openvpn-2.5.8.tar.xz
+https://swupdate.openvpn.org/community/releases/openvpn-2.6.14.tar.gz
 
 [vars]
-filesize=1161288
-sha512=6588e9525ae4cee04ad9099df3f5e4a1d51a2fceb4609d7352089f7c611ae4792ec056bc84a24ee0d6b91a067b1c88b028aa8f282a7f0e1587f80b7603d8d068
-pkgver=9
+filesize=1926343
+sha512=c94b45ef5b455a15d7841e6bf5e5f441906d641f699ac84c5987b2fc9f1159f38fc5a5af4b22c0f531ce424b18301cfdf08bb496afd1bdbca78e37238bd28fbc
+pkgver=10
 
 [deps]
 libressl
 lzo
+libcap-ng
 
 [build]
 [ -n "$CROSS_COMPILE" ] && \
@@ -20,7 +21,9 @@ CPPFLAGS="-D_GNU_SOURCE" CFLAGS="$optcflags" CXXFLAGS="$optcflags" \
 LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
   ./configure -C --prefix="$butch_prefix" --disable-nls $xconfflags \
   --sbindir="$butch_prefix"/bin \
-  --disable-plugin-auth-pam
+  --disable-plugin-auth-pam \
+  --disable-dco \
+  --disable-lz4
 
 make V=1 -j$MAKE_THREADS
 make DESTDIR="$butch_install_dir" install
