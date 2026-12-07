@@ -1,10 +1,10 @@
 [mirrors]
-http://nmap.org/dist/nmap-7.40.tar.bz2
+https://nmap.org/dist/nmap-7.95.tar.bz2
 
 [vars]
-filesize=9043221
-sha512=98e37bf1c29789ea19ee4542d719ed6970c8bcc1bf92af4948a52a75273c2403329149f6b5df6368c23840d1bb3f47af9e5ce543f7a36596a33896609574f02d
-pkgver=6
+filesize=11717069
+sha512=fd95a8bc627a2b8b507353f761dc9fdc8e880a0dd2d75a51b9cb3ec664318796af9bb16a6ff9a1358bd77ad669c2a54e333be630f201f69287692a7d2d41c17e
+pkgver=7
 desc='port scanner/pentest tool with a gazillion of features'
 
 [deps]
@@ -17,6 +17,7 @@ libressl
 [build]
 patch -p1 < "$K"/nmap-configure-pcap_suitable.patch
 patch -p1 < "$K"/nmap-nbase_h.patch
+patch -p1 < "$K"/nmap-libressl-opaque.patch
 
 [ -n "$CROSS_COMPILE" ] && \
   xconfflags="--host=$($CC -dumpmachine) \
