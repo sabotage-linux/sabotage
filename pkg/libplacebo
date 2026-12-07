@@ -1,0 +1,38 @@
+[mirrors]
+https://code.videolan.org/videolan/libplacebo/-/archive/v6.338.2/libplacebo-v6.338.2.tar.gz
+
+[vars]
+filesize=841212
+sha512=0f20ae47bc2a7cd128d667ec2dd750a2d6ad5f16be6ab97122c2dda1ebf239958ee4bf453a7f835bea2dafb60a2e27b795801532aad994e002854c190aa6bbd8
+pkgver=1
+tarball=libplacebo-6.338.2.tar.gz
+tardir=libplacebo-v6.338.2
+desc='library for GPU-accelerated video processing, used by mpv'
+
+[deps.host]
+vulkan-headers
+glad
+python3
+pkg-config
+samurai
+muon
+
+[build]
+mkdir -p 3rdparty/Vulkan-Headers/include
+for d in vulkan vk_video; do cp -a "$butch_root_dir$butch_staging_dir"/vulkan-headers/include/$d 3rdparty/Vulkan-Headers/include/ 2>/dev/null || cp -aL "$butch_root_dir$butch_prefix"/include/$d 3rdparty/Vulkan-Headers/include/; done
+mkdir -p 3rdparty/Vulkan-Headers/registry
+cp -aL "$butch_root_dir$butch_staging_dir"/vulkan-headers/share/vulkan/registry/vk.xml 3rdparty/Vulkan-Headers/registry/ 2>/dev/null || cp -aL "$butch_root_dir$butch_prefix"/share/vulkan/registry/vk.xml 3rdparty/Vulkan-Headers/registry/ 2>/dev/null || true
+mkdir build
+PYTHONPATH="$butch_prefix"/lib/python3.13/site-packages CFLAGS="$optcflags" LDFLAGS="$optldflags" \
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D demos=false \
+  -D default_library=shared \
+  -D vulkan=disabled \
+  -D glslang=disabled \
+  -D opengl=enabled \
+  build
+
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
