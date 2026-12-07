@@ -9,6 +9,7 @@ service=nginx
 serviceflags="--down --log"
 
 [deps]
+kernel-headers
 libressl
 pcre
 zlib
