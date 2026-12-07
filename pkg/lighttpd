@@ -11,6 +11,7 @@ desc='http daemon which is supposedly lightweight (in comparison with apache)'
 libressl
 bzip2
 pcre
+queue-h
 
 [build]
 printf "all:\n\ttrue\n\ninstall:\n\ttrue\n\n" > tests/Makefile.in
