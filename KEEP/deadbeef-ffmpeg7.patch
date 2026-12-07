@@ -1,0 +1,326 @@
+--- a/plugins/ffmpeg/ffmpeg.c
++++ b/plugins/ffmpeg/ffmpeg.c
+@@ -32,6 +32,7 @@
+ #include <libavcodec/avcodec.h>
+ #include <libavutil/avutil.h>
+ #include <libavutil/avstring.h>
++#include <libavutil/channel_layout.h>
+ 
+ #else
+ 
+@@ -132,12 +133,12 @@
+ // ensure that the buffer can contain entire frame of frame_size bytes per channel
+ static int
+ ensure_buffer (ffmpeg_info_t *info, int frame_size) {
+-    if (!info->buffer || info->buffer_size < frame_size * info->ctx->channels) {
++    if (!info->buffer || info->buffer_size < frame_size * info->ctx->ch_layout.nb_channels) {
+         if (info->buffer) {
+             free (info->buffer);
+             info->buffer = NULL;
+         }
+-        info->buffer_size = frame_size*info->ctx->channels;
++        info->buffer_size = frame_size*info->ctx->ch_layout.nb_channels;
+         info->left_in_buffer = 0;
+         int err = posix_memalign ((void **)&info->buffer, 16, info->buffer_size);
+         if (err) {
+@@ -203,19 +204,18 @@
+     av_find_stream_info(info->fctx);
+     for (i = 0; i < info->fctx->nb_streams; i++)
+     {
+-        info->ctx = info->fctx->streams[i]->codec;
+-        if (info->ctx->codec_type ==
+-#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(52, 64, 0)
+-            AVMEDIA_TYPE_AUDIO)
+-#else
+-            CODEC_TYPE_AUDIO)
+-#endif
+-        {
+-            info->codec = avcodec_find_decoder (info->ctx->codec_id);
+-            if (info->codec != NULL) {
+-                info->stream_id = i;
+-                break;
++        if (info->fctx->streams[i]->codecpar->codec_type != AVMEDIA_TYPE_AUDIO) {
++            continue;
++        }
++        info->codec = avcodec_find_decoder (info->fctx->streams[i]->codecpar->codec_id);
++        if (info->codec != NULL) {
++            info->ctx = avcodec_alloc_context3 (info->codec);
++            if (info->ctx == NULL) {
++                return -1;
+             }
++            avcodec_parameters_to_context (info->ctx, info->fctx->streams[i]->codecpar);
++            info->stream_id = i;
++            break;
+         }
+     }
+ 
+@@ -227,7 +227,7 @@
+     trace ("ffmpeg can decode %s\n", deadbeef->pl_find_meta (it, ":URI"));
+     trace ("ffmpeg: codec=%s, stream=%d\n", info->codec->name, i);
+ 
+-    if (avcodec_open (info->ctx, info->codec) < 0) {
++    if (avcodec_open2 (info->ctx, info->codec, NULL) < 0) {
+         trace ("ffmpeg: avcodec_open failed\n");
+         return -1;
+     }
+@@ -258,16 +258,15 @@
+     _info->plugin = &plugin;
+     _info->readpos = 0;
+     _info->fmt.bps = bps;
+-    _info->fmt.channels = info->ctx->channels;
++    _info->fmt.channels = info->ctx->ch_layout.nb_channels;
+     _info->fmt.samplerate = samplerate;
+     if (info->ctx->sample_fmt == AV_SAMPLE_FMT_FLT || info->ctx->sample_fmt == AV_SAMPLE_FMT_FLTP) {
+         _info->fmt.is_float = 1;
+     }
+ 
+ 
+-    int64_t layout = info->ctx->channel_layout;
+-    if (layout != 0, 0) {
+-        _info->fmt.channelmask = layout;
++    if (info->ctx->ch_layout.order == AV_CHANNEL_ORDER_NATIVE) {
++        _info->fmt.channelmask = (int)info->ctx->ch_layout.u.mask;
+     }
+     else {
+         for (int i = 0; i < _info->fmt.channels; i++) {
+@@ -312,10 +311,10 @@
+         }
+         // free everything allocated in _init and _read
+         if (info->have_packet) {
+-            av_free_packet (&info->pkt);
++            av_packet_unref (&info->pkt);
+         }
+         if (info->ctx) {
+-            avcodec_close (info->ctx);
++            avcodec_free_context (&info->ctx);
+         }
+         if (info->fctx) {
+             av_close_input_file (info->fctx);
+@@ -329,7 +328,7 @@
+     trace ("ffmpeg_read_int16 %d\n", size);
+     ffmpeg_info_t *info = (ffmpeg_info_t*)_info;
+ 
+-    _info->fmt.channels = info->ctx->channels;
++    _info->fmt.channels = info->ctx->ch_layout.nb_channels;
+     _info->fmt.samplerate = info->ctx->sample_rate;
+     _info->fmt.bps = av_get_bits_per_sample_format (info->ctx->sample_fmt);
+     _info->fmt.is_float = (info->ctx->sample_fmt == AV_SAMPLE_FMT_FLT || info->ctx->sample_fmt == AV_SAMPLE_FMT_FLTP);
+@@ -372,31 +371,50 @@
+ 
+ #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(53, 40, 0)
+             int got_frame = 0;
+-            len = avcodec_decode_audio4(info->ctx, info->frame, &got_frame, &info->pkt);
++            int send_ret = avcodec_send_packet(info->ctx, &info->pkt);
++            if (send_ret < 0 && send_ret != AVERROR(EAGAIN)) {
++                break;
++            }
++            int recv_ret = avcodec_receive_frame(info->ctx, info->frame);
++            if (recv_ret == AVERROR(EAGAIN)) {
++                /* packet accepted, no frame yet: count packet consumed, fetch next */
++                got_frame = 1;
++                len = info->pkt.size;
++                out_size = 0;
++                encsize += len;
++                info->left_in_packet -= len;
++                info->left_in_buffer = 0;
++                break;
++            }
++            if (recv_ret < 0) {
++                break;
++            }
++            got_frame = 1;
++            len = info->pkt.size;
+             if (len > 0) {
+                 if (ensure_buffer (info, info->frame->nb_samples * (_info->fmt.bps >> 3))) {
+                     return -1;
+                 }
+                 if (av_sample_fmt_is_planar(info->ctx->sample_fmt)) {
+                     out_size = 0;
+-                    for (int c = 0; c < info->ctx->channels; c++) {
++                    for (int c = 0; c < info->ctx->ch_layout.nb_channels; c++) {
+                         for (int i = 0; i < info->frame->nb_samples; i++) {
+                             if (_info->fmt.bps == 8) {
+-                                info->buffer[i*info->ctx->channels+c] = ((int8_t *)info->frame->extended_data[c])[i];
++                                info->buffer[i*info->ctx->ch_layout.nb_channels+c] = ((int8_t *)info->frame->extended_data[c])[i];
+                                 out_size++;
+                             }
+                             else if (_info->fmt.bps == 16) {
+                                 int16_t outsample = ((int16_t *)info->frame->extended_data[c])[i];
+-                                ((int16_t*)info->buffer)[i*info->ctx->channels+c] = outsample;
++                                ((int16_t*)info->buffer)[i*info->ctx->ch_layout.nb_channels+c] = outsample;
+                                 out_size += 2;
+                             }
+                             else if (_info->fmt.bps == 24) {
+-                                memcpy (&info->buffer[(i*info->ctx->channels+c)*3], &((int8_t*)info->frame->extended_data[c])[i*3], 3);
++                                memcpy (&info->buffer[(i*info->ctx->ch_layout.nb_channels+c)*3], &((int8_t*)info->frame->extended_data[c])[i*3], 3);
+                                 out_size += 3;
+                             }
+                             else if (_info->fmt.bps == 32) {
+                                 int32_t sample = ((int32_t *)info->frame->extended_data[c])[i];
+-                                ((int32_t*)info->buffer)[i*info->ctx->channels+c] = sample;
++                                ((int32_t*)info->buffer)[i*info->ctx->ch_layout.nb_channels+c] = sample;
+                                 out_size += 4;
+                             }
+                         }
+@@ -433,7 +451,7 @@
+ 
+         // read next packet
+         if (info->have_packet) {
+-            av_free_packet (&info->pkt);
++            av_packet_unref (&info->pkt);
+             info->have_packet = 0;
+         }
+         int errcount = 0;
+@@ -465,7 +483,7 @@
+             }
+             //trace ("idx:%d, stream:%d\n", info->pkt.stream_index, info->stream_id);
+             if (info->pkt.stream_index != info->stream_id) {
+-                av_free_packet (&info->pkt);
++                av_packet_unref (&info->pkt);
+                 continue;
+             }
+             //trace ("got packet: size=%d\n", info->pkt.size);
+@@ -501,7 +519,7 @@
+     // return 0 on success
+     // return -1 on failure
+     if (info->have_packet) {
+-        av_free_packet (&info->pkt);
++        av_packet_unref (&info->pkt);
+         info->have_packet = 0;
+     }
+     sample += info->startsample;
+@@ -746,15 +764,11 @@
+         if (!fctx->streams[i]) {
+             continue;
+         }
+-        ctx = fctx->streams[i]->codec;
+-        if (ctx->codec_type ==
+-#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(52, 64, 0)
+-            AVMEDIA_TYPE_AUDIO)
+-#else
+-            CODEC_TYPE_AUDIO)
+-#endif
++        if (fctx->streams[i]->codecpar->codec_type != AVMEDIA_TYPE_AUDIO) {
++            continue;
++        }
+         {
+-            codec = avcodec_find_decoder(ctx->codec_id);
++            codec = avcodec_find_decoder(fctx->streams[i]->codecpar->codec_id);
+             if (codec != NULL) {
+                 break;
+             }
+@@ -771,8 +785,15 @@
+     trace ("ffmpeg can decode %s\n", fname);
+     trace ("ffmpeg: codec=%s, stream=%d\n", codec->name, i);
+ 
+-    if (avcodec_open (ctx, codec) < 0) {
++    ctx = avcodec_alloc_context3 (codec);
++    if (ctx == NULL) {
++        av_close_input_file(fctx);
++        return NULL;
++    }
++    avcodec_parameters_to_context (ctx, fctx->streams[i]->codecpar);
++    if (avcodec_open2 (ctx, codec, NULL) < 0) {
+         trace ("ffmpeg: avcodec_open failed\n");
++        avcodec_free_context (&ctx);
+         av_close_input_file(fctx);
+         return NULL;
+     }
+@@ -816,7 +837,7 @@
+         deadbeef->pl_add_meta (it, ":FILE_SIZE", s);
+         snprintf (s, sizeof (s), "%d", av_get_bits_per_sample_format (ctx->sample_fmt));
+         deadbeef->pl_add_meta (it, ":BPS", s);
+-        snprintf (s, sizeof (s), "%d", ctx->channels);
++        snprintf (s, sizeof (s), "%d", ctx->ch_layout.nb_channels);
+         deadbeef->pl_add_meta (it, ":CHANNELS", s);
+         snprintf (s, sizeof (s), "%d", samplerate);
+         deadbeef->pl_add_meta (it, ":SAMPLERATE", s);
+@@ -826,7 +847,7 @@
+     }
+ 
+     // free decoder
+-    avcodec_close (ctx);
++    avcodec_free_context (&ctx);
+     av_close_input_file(fctx);
+ 
+     // external cuesheet
+@@ -989,7 +1010,8 @@
+          * encoding purpose, because ffmpeg will guess the output format from
+          * the file name specified by users.
+          */
+-        while (ifmt = av_iformat_next(ifmt)) {
++        void *opaque = NULL;
++        while ((ifmt = av_demuxer_iterate(&opaque))) {
+ #ifdef AV_IS_INPUT_DEVICE
+             if (ifmt->priv_class && AV_IS_INPUT_DEVICE(ifmt->priv_class->category))
+                 continue; // Skip all input devices
+@@ -998,12 +1020,6 @@
+             if (ifmt->flags & AVFMT_NOFILE)
+                 continue; // Skip format that's not even a file
+ 
+-#ifdef AV_CODEC_ID_FIRST_AUDIO
+-            if (ifmt->raw_codec_id > 0 &&
+-                    (ifmt->raw_codec_id < AV_CODEC_ID_FIRST_AUDIO || ifmt->raw_codec_id > AV_CODEC_ID_FIRST_SUBTITLE)
+-               )
+-                continue; // Skip all non-audio raw formats
+-#endif
+             if (ifmt->long_name && strstr(ifmt->long_name, "subtitle"))
+                 continue; // Skip all subtitle formats
+             if (ifmt->extensions)
+@@ -1036,10 +1052,7 @@
+ static int
+ ffmpeg_start (void) {
+     ffmpeg_init_exts ();
+-#if LIBAVFORMAT_VERSION_INT < AV_VERSION_INT(54, 6, 0)
+-    avcodec_register_all ();
+-#endif
+-    av_register_all ();
++    (void)0;
+ #if LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(54, 6, 0)
+ #warning FFMPEG-0.11 and higher does not expose register_protocol API, which means that it cant work with MMS and HTTP plugins. If you need this functionality, please downgrade FFMPEG to version 0.10 or less, and rebuild the FFMPEG plugin
+ #elif LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(52, 69, 0)
+@@ -1103,15 +1116,11 @@
+     av_find_stream_info(fctx);
+     for (i = 0; i < fctx->nb_streams; i++)
+     {
+-        ctx = fctx->streams[i]->codec;
+-        if (ctx->codec_type ==
+-#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(52, 64, 0)
+-            AVMEDIA_TYPE_AUDIO)
+-#else
+-            CODEC_TYPE_AUDIO)
+-#endif
++        if (fctx->streams[i]->codecpar->codec_type != AVMEDIA_TYPE_AUDIO) {
++            continue;
++        }
+         {
+-            codec = avcodec_find_decoder(ctx->codec_id);
++            codec = avcodec_find_decoder(fctx->streams[i]->codecpar->codec_id);
+             if (codec != NULL)
+                 break;
+         }
+@@ -1122,8 +1131,15 @@
+         av_close_input_file(fctx);
+         return -1;
+     }
+-    if (avcodec_open (ctx, codec) < 0) {
++    ctx = avcodec_alloc_context3 (codec);
++    if (ctx == NULL) {
++        av_close_input_file(fctx);
++        return -1;
++    }
++    avcodec_parameters_to_context (ctx, fctx->streams[i]->codecpar);
++    if (avcodec_open2 (ctx, codec, NULL) < 0) {
+         trace ("ffmpeg: avcodec_open failed\n");
++        avcodec_free_context (&ctx);
+         av_close_input_file(fctx);
+         return -1;
+     }
+@@ -1131,6 +1147,7 @@
+     deadbeef->pl_delete_all_meta (it);
+     ffmpeg_read_metadata_internal (it, fctx);
+ 
++    avcodec_free_context (&ctx);
+     av_close_input_file(fctx);
+     return 0;
+ }
