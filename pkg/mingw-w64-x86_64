@@ -1,0 +1,14 @@
+[vars]
+pkgver=2
+desc='toolchain to create 64-bit PE binaries'
+mingw_target=x86_64-w64-mingw32
+mingw_lib64_flag=
+
+[deps]
+mingw-w64-tarball
+binutils
+gcc650-tarball
+binutils227-tarball
+
+[build]
+%include mingw-w64%

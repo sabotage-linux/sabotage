@@ -1,22 +1,21 @@
-[mirrors]
-https://github.com/mingw-w64/mingw-w64/archive/refs/tags/v6.0.1.tar.gz
-
 [vars]
-filesize=12468366
-sha512=6bfdf9ee19f8240028e58031bbcef72cabb043f86f426051878ef32ef535dc3a8c9360d2fa9a77fdee61a59e135d46961774568a43f7d1adef9dbaa33676ad5c
-tarball=mingw-w64-6.0.1.tar.gz
 pkgver=2
-desc='toolchain to create win32 PE binaries'
+desc='toolchain to create 32-bit PE binaries'
+mingw_target=i686-w64-mingw32
+mingw_lib64_flag=--disable-lib64
 
 [deps]
+mingw-w64-tarball
 binutils
 gcc650-tarball
 binutils227-tarball
 
 [build]
-target=i686-w64-mingw32
+target=$mingw_target
 thisarch=$($CC -dumpmachine)
 fsroot=/libexec
+
+tar xf "$C"/mingw-w64-6.0.1.tar.gz
 
 tar xf "$C"/binutils-2.27.tar.bz2
 mv binutils-2.27 src_binutils
@@ -104,48 +103,48 @@ make -j$MAKE_THREADS all-gcc
 echo ==== GCC CORE BUILD OK ===
 cd ..
 
-cd mingw-w64-headers
+cd mingw-w64-6.0.1/mingw-w64-headers
 ./configure -C --prefix= \
   --with-sysroot=/$target \
   --target=$target \
-  --disable-lib64
+  $mingw_lib64_flag
 make -j$MAKE_THREADS
-make DESTDIR="$PWD"/../obj_sysroot install
+make DESTDIR="$PWD"/../../obj_sysroot install
 echo ==== HEADERS INSTALLED ==
 cd ..
 
-XGCC_DIR="$PWD"/obj_gcc/gcc
+XGCC_DIR="$PWD"/../obj_gcc/gcc
 XGCC="$XGCC_DIR/xgcc -B $XGCC_DIR"
 cd mingw-w64-crt
-CC="$XGCC -isystem $PWD/../obj_sysroot/include" \
-AR="$PWD"/../obj_binutils/binutils/ar \
-AS="$PWD"/../obj_binutils/gas/as-new \
-LD="$PWD"/../obj_binutils/ld/ld-new \
-RANLIB="$PWD"/../obj_binutils/binutils/ranlib \
-DLLTOOL="$PWD"/../obj_binutils/binutils/dlltool \
+CC="$XGCC -isystem $PWD/../../obj_sysroot/include" \
+AR="$PWD"/../../obj_binutils/binutils/ar \
+AS="$PWD"/../../obj_binutils/gas/as-new \
+LD="$PWD"/../../obj_binutils/ld/ld-new \
+RANLIB="$PWD"/../../obj_binutils/binutils/ranlib \
+DLLTOOL="$PWD"/../../obj_binutils/binutils/dlltool \
 ./configure -C --prefix= \
   --with-sysroot=/$target \
   --host=$target \
-  --disable-lib64
+  $mingw_lib64_flag
 make -j$MAKE_THREADS
-make DESTDIR="$PWD"/../obj_sysroot install
+make DESTDIR="$PWD"/../../obj_sysroot install
 echo === CRT INSTALLED ===
 
-cd ../obj_gcc
+cd ../../obj_gcc
 make -j$MAKE_THREADS enable-shared=no all-target-libgcc
 echo === LIBGCC BUILT ===
 
 cd ..
 # need this file to link the dll
 cp obj_sysroot/lib/dllcrt2.o obj_gcc/gcc
-cd mingw-w64-libraries/winpthreads
-CC="$XGCC -isystem $PWD/../../obj_sysroot/include -L$PWD/../../obj_sysroot/lib" \
-AR="$PWD"/../../obj_binutils/binutils/ar \
-AS="$PWD"/../../obj_binutils/gas/as-new \
-LD="$PWD"/../../obj_binutils/ld/ld-new \
-RANLIB="$PWD"/../../obj_binutils/binutils/ranlib \
-DLLTOOL="$PWD"/../../obj_binutils/binutils/dlltool \
-RC="$PWD/../../obj_binutils/binutils/windres --preprocessor=$XGCC_DIR/cpp --preprocessor-arg=-B$XGCC_DIR -I $PWD/../../obj_sysroot/include" \
+cd mingw-w64-6.0.1/mingw-w64-libraries/winpthreads
+CC="$XGCC -isystem $PWD/../../../obj_sysroot/include -L$PWD/../../../obj_sysroot/lib" \
+AR="$PWD"/../../../obj_binutils/binutils/ar \
+AS="$PWD"/../../../obj_binutils/gas/as-new \
+LD="$PWD"/../../../obj_binutils/ld/ld-new \
+RANLIB="$PWD"/../../../obj_binutils/binutils/ranlib \
+DLLTOOL="$PWD"/../../../obj_binutils/binutils/dlltool \
+RC="$PWD/../../../obj_binutils/binutils/windres --preprocessor=$XGCC_DIR/cpp --preprocessor-arg=-B$XGCC_DIR -I $PWD/../../../obj_sysroot/include" \
 ac_cv_prog_RC="$RC" \
 ./configure -C --prefix= \
   --with-sysroot="/$target" \
@@ -155,7 +154,7 @@ ac_cv_prog_RC="$RC" \
 make -j$MAKE_THREADS
 make DESTDIR="$butch_install_dir$butch_prefix$fsroot/$target" install
 echo === libpthread INSTALLED ===
-cd ../../obj_gcc
+cd ../../../obj_gcc
 
 CPP="$CC -E" make -j8
 make DESTDIR="$butch_install_dir$butch_prefix$fsroot/$target" install-gcc install-target-libgcc install-lto-plugin install-target-libssp install-target-libstdc++-v3

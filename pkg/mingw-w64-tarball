@@ -1,0 +1,9 @@
+[mirrors]
+https://github.com/mingw-w64/mingw-w64/archive/refs/tags/v6.0.1.tar.gz
+
+[vars]
+filesize=12468366
+sha512=6bfdf9ee19f8240028e58031bbcef72cabb043f86f426051878ef32ef535dc3a8c9360d2fa9a77fdee61a59e135d46961774568a43f7d1adef9dbaa33676ad5c
+tarball=mingw-w64-6.0.1.tar.gz
+pkgver=1
+desc='mingw-w64 6.0.1 tarball shared by mingw-w64 and mingw-w64-x86_64'
