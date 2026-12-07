@@ -8,6 +8,7 @@ pkgver=1
 desc='minimal netlink library'
 
 [deps]
+kernel-headers
 
 [build]
 [ -n "$CROSS_COMPILE" ] && \
