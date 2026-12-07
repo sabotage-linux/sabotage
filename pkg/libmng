@@ -2,6 +2,7 @@
 http://heanet.dl.sourceforge.net/project/libmng/libmng-devel/1.0.10/libmng-1.0.10.tar.gz
 
 [vars]
+pkgver=2
 filesize=1093337
 sha512=302d792af76140d8511ac2f88b5c2a8de01261bbbcd21c83903d94d3f20f1e84a0658827e78ae863499d8f1b466c26641b714dc7e11d06366e64a9966fb18ba1
 
@@ -12,6 +13,14 @@ liblcms
 [build]
 #CFLAGS=-D_GNU_SOURCE ./configure -C --prefix="$butch_prefix"
 cp "$K"/libmng.Makefile Makefile
-echo prefix=$butch_prefix > config.mak
+{
+  echo prefix=$butch_prefix
+  echo ZLIBLIB=$butch_root_dir$butch_prefix/lib
+  echo JPEGLIB=$butch_root_dir$butch_prefix/lib
+  echo LCMSLIB=$butch_root_dir$butch_prefix/lib
+  echo ZLIBINC=$butch_root_dir$butch_prefix/include
+  echo JPEGINC=$butch_root_dir$butch_prefix/include
+  echo LCMSINC=$butch_root_dir$butch_prefix/include
+} > config.mak
 make CC="$CC" -j$MAKE_THREADS
 make DESTDIR="$butch_install_dir" install
