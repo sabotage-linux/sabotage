@@ -1,17 +1,17 @@
 [mirrors]
-https://files.pythonhosted.org/packages/88/fc/d17731c0cc67a5a8e385e4f47c3b0b186720e198b70f076ccb4676804a8f/setuptools-57.0.0.tar.gz
+https://files.pythonhosted.org/packages/source/s/setuptools/setuptools-82.0.1.tar.gz
 
 [vars]
-filesize=2144749
-sha512=5277d8630367d6b16a49e36ed84d8cc6abfaedf87dac3f795b204626a8f15ca9fd80d158a465d8bcabe9c074c76b87c3378d82a4ba5feee1ac6a5f2c91db061e
-pkgver=1
+filesize=1152316
+sha512=5d70e9efd818245fb8119a4eed64d776078469ed884facc188f141ea491efd9fde5c10c928d3236ea5e2e431b16616f18ed14870b867f95e6320251707332395
+pkgver=3
+tarball=setuptools-82.0.1.tar.gz
+tardir=setuptools-82.0.1
+desc='python build backend, needed by qemu mkvenv offline'
 
-[deps.run]
-python3
 
-[deps.host]
+[deps]
 python3
 
 [build]
-python3 bootstrap.py
-python3 setup.py install --prefix="$butch_prefix" --root="$butch_install_dir"
+python3 -m pip install --no-index --no-build-isolation --no-deps --prefix="$butch_prefix" --root="$butch_install_dir" .
