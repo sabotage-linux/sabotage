@@ -1,13 +1,15 @@
 [mirrors]
-http://www.weechat.org/files/src/weechat-3.0.tar.xz
+http://www.weechat.org/files/src/weechat-4.7.1.tar.xz
 
 [vars]
-filesize=2215408
-sha512=d6a68f35dc7363b838af811ff0a0a8d9fff519a4231c66f963e896bdda8653a56608e46333dc866e7dee25c1eafd2f1bf99c443089dde5a268bba637a0dee8ca
-pkgver=11
+filesize=2768340
+sha512=39a98772c260abb831f70df3881942bcb65713c2f344acfd600c5d3828018e463793b1e1bac557a7726de43cec4161ba46a6927c9e615996a6353311c99c551f
+pkgver=12
 desc='IRC client for the terminal'
 
 [deps]
+libcjson
+zstd
 libgcrypt
 gnutls
 curl
