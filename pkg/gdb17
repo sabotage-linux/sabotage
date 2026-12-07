@@ -1,0 +1,44 @@
+[mirrors]
+https://ftp.gnu.org/gnu/gdb/gdb-17.1.tar.xz
+
+[vars]
+filesize=24663896
+sha512=f1a6751e439a2128fecf3eae8b57c1608a0dc7cfe79b4356a937874e5a42bb2df0aba36eb6a9452c41966908b9a59076c7cad9720f684688ab956b65080f1d7c
+pkgver=1
+desc='the GNU debugger. debug applications created in asm, C, C++'
+
+[deps]
+kernel-headers
+termcap
+gettext
+readline
+zlib
+
+[build]
+patch -p1 < "$K"/gdb17-musl-termios-speed.patch
+# gdb 17 needs no rust to build its own binary. the .rs files in the
+# tree are test case inputs for debugging rust programs. no rustc
+# is invoked when building gdb itself.
+export gl_cv_func_readlink_works=yes
+export gl_cv_have_raw_decl_gettimeofday=yes
+
+mkdir build
+cd build
+cp -f "$K"/config.cache .
+
+LDFLAGS="-static $optldflags" \
+CFLAGS="-Dgnu_fnmatch=fnmatch -Drpl_strstr=strstr \
+ -Drpl_gettimeofday=gettimeofday \
+ \
+ -D_GNU_SOURCE -D_LARGEFILE64_SOURCE -D_rl_echoing_p=readline_echoing_p \
+  -O0 $optcflags" \
+../configure -C \
+  --prefix="$butch_prefix" --disable-werror --disable-tls \
+  --with-system-zlib=yes --enable-gdbserver=no \
+  --with-separate-debug-dir="$butch_prefix"/lib/debug \
+  --without-python \
+  --disable-sim --disable-tui \
+  --enable-64-bit-bfd --enable-targets=x86_64-linux,i386-linux,powerpc-linux,arm-linux,mips-linux,mipsel-linux,microblaze-linux,aarch64-linux
+
+make -j$MAKE_THREADS
+make DESTDIR="$butch_install_dir" install-gdb
