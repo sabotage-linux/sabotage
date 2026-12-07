@@ -1,3 +1,14 @@
-[deps]
+[vars]
+pkgver=4
+
+[deps.zlib.default]
+zlib-ng
+
+[deps.zlib.ng]
+zlib-ng
+
+[deps.zlib.sortix]
 libz
 
+[deps.zlib.orig]
+zlib-orig

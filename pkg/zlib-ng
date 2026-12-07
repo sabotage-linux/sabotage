@@ -1,0 +1,25 @@
+[mirrors]
+https://github.com/zlib-ng/zlib-ng/archive/refs/tags/2.3.3.tar.gz
+
+[vars]
+filesize=2447397
+sha512=e2057c764f1d5aaee738edee7e977182c5b097e3c95489dcd8de813f237d92a05daaa86d68d44b331d9fec5d1802586a8f6cfb658ba849874aaa14e72a8107f5
+pkgver=1
+tarball=zlib-ng-2.3.3.tar.gz
+tardir=zlib-ng-2.3.3
+desc='zlib-ng 2.3.3 with zlib compat layer, drop-in for zlib'
+
+[build]
+[ -n "$CROSS_COMPILE" ] && \
+  xconfflags="--host=$($CC -dumpmachine)"
+
+# --zlib-compat gives libz.so.1 with same API/ABI as upstream
+# zlib, so existing consumers keep working without rebuild.
+CC="$CC" CFLAGS="$optcflags -fno-tree-slp-vectorize" \
+LDFLAGS="$optldflags" \
+  ./configure --prefix="$butch_prefix" --zlib-compat $xconfflags
+
+make -j$MAKE_THREADS
+make DESTDIR="$butch_install_dir" install
+# NOTE: keep libz.a. sabotage links many tools statically
+# (btrfs-progs, e2fsprogs) and -lz must resolve.
