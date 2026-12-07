@@ -19,7 +19,7 @@ libressl
 [build]
 autoreconf -i
 
-#patch -p1 < "$K"/some.patch
+patch -p1 < "$K"/libimobiledevice-no-x509v3-ext-cleanup.patch
 #cp -f "$K"/config.sub .
 [ -n "$CROSS_COMPILE" ] && \
   xconfflags="--host=$($CC -dumpmachine) \
