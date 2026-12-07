@@ -1,15 +1,17 @@
 [mirrors]
-https://download.qt.io/archive/qt/5.5/5.5.1/single/qt-everywhere-opensource-src-5.5.1.tar.xz
+https://download.qt.io/archive/qt/5.15/5.15.18/single/qt-everywhere-opensource-src-5.15.18.tar.xz
 
 [vars]
-filesize=320459924
-sha512=da91768481aa439a0f85392cfa4c87c59efa40d921867479985fac9beb2cd86be3db8ab66cf064b947f55513dc5712c39e4985907594daac4254aeafd0bad7a5
+tardir=qt-everywhere-src-5.15.18
+filesize=664318132
+sha512=5bd0e5a59b81b9fe76f8735735746e4eec74d22ee2322451d86f44b5473e5fb580d7881dce96f26f1ed0f6cd5afa8fb361126231cd6e4bd6d5a5f2c463aee980
+pkgver=2
 
 [deps]
+xkbcommon
 xcb-util-renderutil
 libressl
 glib
-gst01-plugins-base
 icu
 libjpeg
 libmng
@@ -30,16 +32,12 @@ harfbuzz
 xkeyboard-config
 
 [build]
-# fix compile errors with the newest icu
-cd qtwebkit
-patch -p1 < "$K"/qtwebkit-5.9.0-icu_59-1.patch
-cd ..
-
-for i in stdin execinfo libressl musl-iconv-no-bom musl-mallinfo musl-pthread_getattr_np musl-resolve musl-siginfo_t musl-socklen musl-sys_errno_h pic ; do
-  p=qt-$i.patch
-  echo applying patch  $p
-  patch -p0 < "$K"/$p
-done
+# 5.15.18: upstream merged the musl iconv/socklen fixes and dropped the
+# old qtwebkit/qtwebengine layout those patches targeted. Only the stdin
+# listener fix still applies. LibreSSL 4.x has SSL_CTRL_SET_CURVES and
+# EC_curve_nist2nid, so no libressl shim is needed either.
+patch -p0 < "$K"/qt-stdin.patch
+patch -p1 < "$K"/qt5-libressl-stack.patch
 # fix default size of 2GB for some "executable allocator"
 sed -i 's@#if CPU.*$@#if 0@' qtscript/src/3rdparty/javascriptcore/JavaScriptCore/jit/ExecutableAllocatorFixedVMPool.cpp
 
@@ -67,41 +65,33 @@ QMAKE_LDFLAGS="$LDFLAGS" \
   -docdir "$butch_prefix"/share/qt5/docs \
   -sysconfdir "$butch_prefix""/etc/xdg"	\
   -archdatadir "$butch_prefix"/lib/qt5 \
-  -xkb-config-root "$butch_prefix"/share/X11/xkb \
   -opensource \
   -confirm-license \
   -release \
   -nomake examples \
   -openssl-linked \
+  -no-gstreamer \
+  -no-dtls \
   -no-dbus \
   -no-cups \
   -no-strip \
   -no-pch \
-  -no-audio-backend \
   -no-opengl \
   -system-libpng \
   -system-libjpeg \
   -system-zlib \
   -system-sqlite \
   -system-harfbuzz \
-  -system-xcb \
   -no-optimized-qmake \
   -skip qtwebengine \
   -no-libproxy \
   -no-mtdev \
   -no-qml-debug \
-  -no-c++11 \
   -verbose \
   -no-separate-debug-info
 
 #  -no-rpath \
 #  -system-pcre \
-
-#cd qtbase
-#patch -p1 < "$K"/qt5-fix-compilation-with-libressl.patch
-#cd ../qtwebkit
-#patch -p1 < "$K"/qt5-exclude-backtrace-api-for-non-glibc-libraries.patch
-#cd ..
 
 make -j$MAKE_THREADS
 
@@ -184,4 +174,33 @@ Categories=Qt;Development;Debugger;' > "$butch_install_dir"/share/applications/q
 
 #ln -s "$butch_install_dir"/mkspecs "$butch_root_dir"/
 
+# qt4 installs the same binary names into /bin (moc, qmake, ...).
+# rename ours so both qt majors can coexist and consumers can pick
+# moc5/uic5/rcc5/qmake5 from PATH instead of hardcoding /opt/qt5.
+for tool in moc qmake uic rcc qdbuscpp2xml qdbusxml2cpp lupdate lrelease; do
+	[ -e "$butch_install_dir""$butch_prefix"/bin/$tool ] && mv "$butch_install_dir""$butch_prefix"/bin/$tool "$butch_install_dir""$butch_prefix"/bin/${tool}5
+done
 
+# the rename left the generated cmake config pointing at the
+# bare names. when loaded through the relocated /lib farm the
+# qt5 prefix resolves to /, so Qt5::moc/qmake/rcc imported
+# locations become /bin/moc etc. and automoc silently runs the
+# qt4 moc. point the three tool targets at the *5 names.
+sed -i \
+	-e 's|${_qt5Core_install_prefix}/bin/qmake|${_qt5Core_install_prefix}/bin/qmake5|g' \
+	-e 's|${_qt5Core_install_prefix}/bin/moc|${_qt5Core_install_prefix}/bin/moc5|g' \
+	-e 's|${_qt5Core_install_prefix}/bin/rcc|${_qt5Core_install_prefix}/bin/rcc5|g' \
+	"$butch_install_dir""$butch_prefix"/lib/cmake/Qt5Core/Qt5CoreConfigExtras.cmake
+
+# same fix for qmake builds: moc.prf and friends resolve tools
+# by bare name in QT_HOST_BINS, so a qmake5 Makefile would call
+# the (now free, previously qt4) /bin/moc. point them at *5.
+inst="$butch_install_dir""$butch_prefix"
+sed -i -e 's|qtPrepareTool(QMAKE_MOC, moc)|qtPrepareTool(QMAKE_MOC, moc5)|' "$inst/lib/qt5/mkspecs/features/moc.prf"
+sed -i -e 's|qtPrepareTool(MOC_COLLECT_JSON, moc)|qtPrepareTool(MOC_COLLECT_JSON, moc5)|' "$inst/lib/qt5/mkspecs/features/metatypes.prf"
+sed -i -e 's|qtPrepareTool(QMAKE_RCC, rcc|qtPrepareTool(QMAKE_RCC, rcc5|g' "$inst/lib/qt5/mkspecs/features/resources.prf" "$inst/lib/qt5/mkspecs/features/qtquickcompiler.prf"
+sed -i -e 's|qtPrepareTool(QMAKE_UIC, uic|qtPrepareTool(QMAKE_UIC, uic5|g' "$inst/lib/qt5/mkspecs/features/uic.prf"
+sed -i -e 's|qtPrepareTool(QMAKE_LRELEASE, lrelease)|qtPrepareTool(QMAKE_LRELEASE, lrelease5)|' "$inst/lib/qt5/mkspecs/features/lrelease.prf"
+
+# widgets extras has the same bare uic problem for cmake.
+sed -i -e 's|/bin/uic"|/bin/uic5"|g' "$inst/lib/cmake/Qt5Widgets/Qt5WidgetsConfigExtras.cmake"
