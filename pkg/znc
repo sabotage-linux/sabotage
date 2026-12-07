@@ -1,23 +1,39 @@
 [mirrors]
-http://znc.in/releases/archive/znc-1.6.5.tar.gz
+https://znc.in/releases/archive/znc-1.9.1.tar.gz
 
 [vars]
-filesize=1470681
-sha512=d78603ac86d1fb92cdf591b1eb6d32fa19b0e39414bd69e1300c537051612ae590c43d3b8e4dd598cdff605bf3aa1d3d5d806edd428d15d50f733e1670f3e626
-pkgver=7
+filesize=2236498
+sha512=939eafbb2f20569d1b15b66e38b7da7a5210f2023e6fc98018566bd757d62d8ef2682d4b4e3b326a933a99cd7d9d65596ff0e2c43a2315c70e27c64f02d526a6
+pkgver=8
 desc='IRC bouncer'
 
 [deps]
 libressl
+zlib
 
 [build]
 [ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine) \
-  --with-sysroot=$butch_root_dir"
-CPPFLAGS="-D_GNU_SOURCE" \
-CXXFLAGS="$optcflags" \
-LDFLAGS="$optldflags" \
-  ./configure -C --prefix="$butch_prefix" $xconfflags
+  xconfflags="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=$($CC -dumpmachine | cut -d- -f1) -DCMAKE_SYSROOT=$butch_root_dir"
+
+mkdir -p build
+cd build
+cmake .. \
+  -DCMAKE_INSTALL_PREFIX="$butch_prefix" \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_C_FLAGS="$optcflags" \
+  -DCMAKE_CXX_FLAGS="$optcflags" \
+  -DCMAKE_EXE_LINKER_FLAGS="$optldflags" \
+  -DCMAKE_SHARED_LINKER_FLAGS="$optldflags" \
+  -DWANT_PERL=NO \
+  -DWANT_PYTHON=NO \
+  -DWANT_TCL=NO \
+  -DWANT_I18N=NO \
+  -DWANT_CYRUS=NO \
+  -DWANT_ARGON=NO \
+  -DWANT_ICU=AUTO \
+  -DWANT_OPENSSL=YES \
+  -DWANT_ZLIB=AUTO \
+  $xconfflags
+
 make -j$MAKE_THREADS
 make DESTDIR="$butch_install_dir" install
-
