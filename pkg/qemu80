@@ -1,0 +1,86 @@
+[mirrors]
+https://download.qemu.org/qemu-8.0.5.tar.xz
+
+[vars]
+filesize=126175064
+sha512=ec9679473dda84a2f56ae8ee0039ec4dafb056414bfc5a3a147b2b6bb45ae3b130dd80f6385e8567b5d18f4be94f3536bc8acc45c61eddf40c9678b46cb8bddc
+pkgver=1
+desc='generic and open source processor emulator and virtualiser. needs more than 512MB ram to build'
+
+[deps]
+glib
+sdl2
+gtk+3
+virglrenderer
+libx11
+pixman
+libcap2
+attr
+libcap-ng
+capstone
+zstd
+libslirp
+dtc
+
+[deps.host]
+python3
+pkg-config
+samurai
+muon
+
+[build]
+# qemu 8.0.5 is the last release before the mkvenv python venv mess
+# (8.1+). its configure probes for a meson binary and a ninja
+# binary, both satisfyable by muon+samu from PATH: --meson=muon.
+# no venv, no pip,
+# no downloaded wheels, no wrap downloads (--disable-download
+# passes --wrap-mode=nodownload to the meson setup).
+# gtk: x11 gtk3 UI, built in this tree without dbus
+# (atk-bridge-fake no-ops the accessibility bridge).
+# vte and clipboard stay off, rust is not a thing in 8.0 yet.
+# qemu configure drives meson with --prefix/--cross-file flags muon does not have.
+# Rewrite run_meson to muon syntax: muon setup <builddir> with options via -D, prefix as -Dprefix.
+sed -i 's|NINJA=$ninja $meson setup --prefix "$prefix" "$@" $cross_arg "$PWD" "$source_path"|NINJA=$ninja $meson setup -Dprefix="$prefix" "$@" "$source_path"|' configure
+# cross/native file: muon picks up meson.cross/config-meson.cross? It auto-loads ./meson.cross in build dir? Qemu writes config-meson.cross in build dir root.
+sed -i 's|cross_arg="--cross-file config-meson.cross"|cross_arg=""|; s|cross_arg="--native-file config-meson.cross"|cross_arg=""|' configure
+cp config-meson.cross meson.cross 2>/dev/null || true
+mkdir -p .hostbin
+printf '#!/bin/sh\nexit 0\n' > .hostbin/msginit
+chmod +x .hostbin/msginit
+export PATH="$PWD/.hostbin:$PATH"
+export CFLAGS="-D_GNU_SOURCE -D_LARGEFILE64_SOURCE -D__SIGRTMIN=32 -D__SIGRTMAX=(NSIG-1) -DF_EXLCK=4 -DF_SHLCK=8 -DXATTR_SIZE_MAX=65536 $optcflags"
+export LDFLAGS="$optldflags"
+./configure \
+  --prefix="${butch_prefix:-/}" \
+  --host-cc="$HOSTCC" \
+  --meson=muon \
+  --ninja=samu \
+  --disable-strip \
+  --enable-kvm \
+  --disable-werror \
+  --enable-gtk \
+  --disable-gtk-clipboard \
+  --disable-vte \
+  --enable-sdl \
+  --disable-sdl-image \
+  --enable-virglrenderer \
+  --enable-opengl \
+  --enable-slirp \
+  --enable-capstone \
+  --enable-zstd \
+  --enable-xkbcommon \
+  --disable-seccomp \
+  --disable-smartcard \
+  --disable-spice \
+  --disable-vnc \
+  --disable-docs \
+  --enable-guest-agent \
+  --target-list=x86_64-softmmu,i386-softmmu,aarch64-softmmu,arm-softmmu,riscv64-softmmu,x86_64-linux-user,aarch64-linux-user
+
+# build and install with samu+muon directly. qemu's generated Makefile
+# shells out to the meson binary for introspect/install rules, and
+# muon's meson-compat introspect output is not good enough for its
+# mtest2make helper. the build dir was set up by muon above, so
+# muon install works natively here.
+samu -C build -j $MAKE_THREADS
+cd build && DESTDIR="$butch_install_dir" muon install
