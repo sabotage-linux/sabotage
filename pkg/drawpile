@@ -4,7 +4,7 @@ https://drawpile.net/files/src/drawpile-2.0.10.tar.gz
 [vars]
 filesize=1227683
 sha512=452b00f9f1088210580c67957a1cc93e7754256bcd211648b6edac593f114ff7329b3ea22c015b671f8f94389573254e05704661b099e6d4a534bbd8e604b6be
-pkgver=1
+pkgver=2
 
 [deps.host]
 cmake
@@ -16,12 +16,16 @@ libsodium
 libmicrohttpd
 
 [build]
+patch -p1 < "$K"/drawpile-painterpath.patch
 mkdir build
 cd build
 
 dest="$butch_install_dir""$butch_prefix"
 
-cmake .. \
+xconfflags=
+[ -n "$CROSS_COMPILE" ] && xconfflags="-DCMAKE_PREFIX_PATH=$butch_root_dir$butch_prefix -DCMAKE_FIND_ROOT_PATH=$butch_root_dir$butch_prefix -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY"
+
+cmake $xconfflags .. \
       -DCMAKE_BUILD_TYPE=release \
       -DCMAKE_INSTALL_PREFIX="$dest"
 
