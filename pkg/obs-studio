@@ -1,14 +1,15 @@
 [mirrors]
-https://github.com/jp9000/obs-studio/archive/19.0.3.tar.gz
+https://github.com/obsproject/obs-studio/archive/refs/tags/29.1.3.tar.gz
 
 [vars]
-filesize=5510739
-sha512=02b91eb8089183f4b2502d3e0b8c01c1f4a224026a37856a0348e79b100077ac0bff69dd38f249a08313d7c7a5ed2275659b7ff5993c90a705b9475fa2b17cd0
-pkgver=1
-tarball=obs-studio-19.0.3.tar.gz
+filesize=26315797
+sha512=563a9b71ebe273b604807b9c43be8bde58fb326e8a0b741afb84a481a99176c96bf63da2aa26b6dcc026573b7fb0bf53e0a296e2db0b93c28f0d4710cd7cf019
+pkgver=2
+tarball=obs-studio-29.1.3.tar.gz
 desc='software for live streaming and screen recording'
 
 [deps]
+wayland
 fontconfig
 freetype
 curl
@@ -26,12 +27,17 @@ libx264
 cmake
 
 [build]
+patch -p1 < "$K"/obs-browser-optional.patch
+patch -p1 < "$K"/obs-vaapi-optional.patch
+patch -p1 < "$K"/obs-ffmpeg7-sidesd.patch
+patch -p1 < "$K"/obs-ffmpeg7-mux.patch
 mkdir -p build && cd build
 for i in ar ld nm objcopy objdump strip ; do
 printf '#!/bin/sh\n%s%s "$@"\n' "$CROSS_COMPILE" "$i" > "$CROSS_COMPILE""$i"
 chmod +x "$CROSS_COMPILE""$i"
 done
 [ -n "$CROSS_COMPILE" ] && xconfflags="
+-DCMAKE_PREFIX_PATH=$butch_root_dir$butch_prefix \
 -DCMAKE_FIND_ROOT_PATH=$butch_root_dir$butch_prefix \
 -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
 -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY \
@@ -44,10 +50,19 @@ done
 -DCMAKE_STRIP="$CROSS_COMPILE"strip \
 "
 
-CFLAGS="-D_GNU_SOURCE $optcflags" \
+CFLAGS="-D_GNU_SOURCE -Wno-error=unused-parameter $optcflags" \
 LDFLAGS="$optldflags  -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
 CXXFLAGS="$optcflags" \
 cmake $xconfflags \
+  -DENABLE_SCRIPTING=OFF \
+  -DOPENGL_opengl_LIBRARY=/usr/lib/libGL.so \
+  -DENABLE_PULSEAUDIO=OFF \
+  -DENABLE_PIPEWIRE=OFF \
+  -DENABLE_VLC=OFF \
+  -DENABLE_NEW_MPEGTS_OUTPUT=OFF \
+  -DENABLE_SPEEXDSP=OFF \
+  -DENABLE_AJA=OFF \
+  -DENABLE_WAYLAND=OFF \
   -DUNIX_STRUCTURE=1 \
   -DCMAKE_INSTALL_PREFIX="$butch_prefix/" \
   -DCMAKE_VERBOSE_MAKEFILE=ON \

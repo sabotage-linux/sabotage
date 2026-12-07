@@ -1,0 +1,282 @@
+--- a/plugins/obs-ffmpeg/ffmpeg-mux/ffmpeg-mux.c
++++ b/plugins/obs-ffmpeg/ffmpeg-mux/ffmpeg-mux.c
+@@ -504,9 +504,20 @@
+ 			av_content_light_metadata_alloc(&content_size);
+ 		content->MaxCLL = max_luminance;
+ 		content->MaxFALL = max_luminance;
++#if LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(61, 3, 100)
++		{
++			AVPacketSideData *content_sd = av_packet_side_data_new(
++				&ffm->video_stream->codecpar->coded_side_data,
++				&ffm->video_stream->codecpar->nb_coded_side_data,
++				AV_PKT_DATA_CONTENT_LIGHT_LEVEL, content_size, 0);
++			if (content_sd)
++				memcpy(content_sd->data, content, content_size);
++		}
++#else
+ 		av_stream_add_side_data(ffm->video_stream,
+ 					AV_PKT_DATA_CONTENT_LIGHT_LEVEL,
+ 					(uint8_t *)content, content_size);
++#endif
+ 
+ 		AVMasteringDisplayMetadata *const mastering =
+ 			av_mastering_display_metadata_alloc();
+@@ -522,10 +533,22 @@
+ 		mastering->max_luminance = av_make_q(max_luminance, 1);
+ 		mastering->has_primaries = 1;
+ 		mastering->has_luminance = 1;
++#if LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(61, 3, 100)
++		{
++			AVPacketSideData *mastering_sd = av_packet_side_data_new(
++				&ffm->video_stream->codecpar->coded_side_data,
++				&ffm->video_stream->codecpar->nb_coded_side_data,
++				AV_PKT_DATA_MASTERING_DISPLAY_METADATA,
++				sizeof(*mastering), 0);
++			if (mastering_sd)
++				memcpy(mastering_sd->data, mastering, sizeof(*mastering));
++		}
++#else
+ 		av_stream_add_side_data(ffm->video_stream,
+ 					AV_PKT_DATA_MASTERING_DISPLAY_METADATA,
+ 					(uint8_t *)mastering,
+ 					sizeof(*mastering));
++#endif
+ 	}
+ 
+ 	if (ffm->output->oformat->flags & AVFMT_GLOBALHEADER)
+--- a/plugins/obs-ffmpeg/obs-ffmpeg.c
++++ b/plugins/obs-ffmpeg/obs-ffmpeg.c
+@@ -13,7 +13,7 @@
+ #endif
+ 
+ #if !defined(_WIN32) && !defined(__APPLE__) && \
+-	LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(55, 27, 100)
++	LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(55, 27, 100) && defined(ENABLE_VAAPI)
+ #include "vaapi-utils.h"
+ 
+ #define LIBAVUTIL_VAAPI_AVAILABLE
+--- a/plugins/linux-v4l2/v4l2-output.c
++++ b/plugins/linux-v4l2/v4l2-output.c
+@@ -1,4 +1,6 @@
++#ifndef _GNU_SOURCE
+ #define _GNU_SOURCE
++#endif
+ 
+ #include <obs-module.h>
+ #include <util/dstr.h>
+--- a/plugins/linux-v4l2/v4l2-decoder.c
++++ b/plugins/linux-v4l2/v4l2-decoder.c
+@@ -78,7 +78,6 @@
+ 	}
+ 
+ 	if (decoder->context) {
+-		avcodec_close(decoder->context);
+ 		avcodec_free_context(&decoder->context);
+ 	}
+ }
+--- a/plugins/obs-ffmpeg/obs-ffmpeg-audio-encoders.c
++++ b/plugins/obs-ffmpeg/obs-ffmpeg-audio-encoders.c
+@@ -285,6 +285,28 @@
+ 
+ 	enc->context->sample_rate = audio_output_get_sample_rate(audio);
+ 
++#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 0, 100)
++	{
++		const void *configs = NULL;
++		if (avcodec_get_supported_config(enc->context, enc->codec,
++						 AV_CODEC_CONFIG_SAMPLE_FORMAT, 0, &configs,
++						 NULL) == 0 && configs) {
++			const enum AVSampleFormat *fmt = configs;
++			while (*fmt != AV_SAMPLE_FMT_NONE) {
++				if (*fmt == sample_format) {
++					enc->context->sample_fmt = *fmt;
++					break;
++				}
++				fmt++;
++			}
++			if (enc->context->sample_fmt == AV_SAMPLE_FMT_NONE)
++				enc->context->sample_fmt =
++					((const enum AVSampleFormat *)configs)[0];
++		} else {
++			enc->context->sample_fmt = AV_SAMPLE_FMT_FLTP;
++		}
++	}
++#else
+ 	if (enc->codec->sample_fmts) {
+ 		/* Check if the requested format is actually available for the specified
+ 		 * encoder. This may not always be the case due to FFmpeg changes or a
+@@ -305,8 +327,33 @@
+ 		/* Fall back to planar float if codec does not specify formats. */
+ 		enc->context->sample_fmt = AV_SAMPLE_FMT_FLTP;
+ 	}
++#endif
+ 
+ 	/* check to make sure sample rate is supported */
++#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 0, 100)
++	{
++		const void *configs = NULL;
++		if (avcodec_get_supported_config(enc->context, enc->codec,
++						 AV_CODEC_CONFIG_SAMPLE_RATE, 0, &configs,
++						 NULL) == 0 && configs) {
++			const int *rate = configs;
++			int cur_rate = enc->context->sample_rate;
++			int closest = 0;
++
++			while (*rate) {
++			int dist = abs(cur_rate - *rate);
++			int closest_dist = abs(cur_rate - closest);
++
++			if (dist < closest_dist)
++					closest = *rate;
++					rate++;
++			}
++
++			if (closest)
++					enc->context->sample_rate = closest;
++		}
++	}
++#else
+ 	if (enc->codec->supported_samplerates) {
+ 		const int *rate = enc->codec->supported_samplerates;
+ 		int cur_rate = enc->context->sample_rate;
+@@ -324,6 +371,7 @@
+ 		if (closest)
+ 			enc->context->sample_rate = closest;
+ 	}
++#endif
+ 
+ #if LIBAVCODEC_VERSION_INT < AV_VERSION_INT(59, 24, 100)
+ 	info("bitrate: %" PRId64 ", channels: %d, channel_layout: %x\n",
+--- a/plugins/obs-ffmpeg/ffmpeg-mux/ffmpeg-mux.c
++++ b/plugins/obs-ffmpeg/ffmpeg-mux/ffmpeg-mux.c
+@@ -876,7 +876,7 @@
+ 	return 0;
+ }
+ 
+-static int ffmpeg_mux_write_av_buffer(void *opaque, uint8_t *buf, int buf_size)
++static int ffmpeg_mux_write_av_buffer(void *opaque, const uint8_t *buf, int buf_size)
+ {
+ 	struct ffmpeg_mux *ffm = opaque;
+ 
+--- a/plugins/obs-ffmpeg/obs-ffmpeg-output.c
++++ b/plugins/obs-ffmpeg/obs-ffmpeg-output.c
+@@ -215,9 +215,20 @@
+ 			av_content_light_metadata_alloc(&content_size);
+ 		content->MaxCLL = hdr_nominal_peak_level;
+ 		content->MaxFALL = hdr_nominal_peak_level;
++#if LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(61, 3, 100)
++		{
++			AVPacketSideData *sd_ = av_packet_side_data_new(
++				&data->video->codecpar->coded_side_data,
++				&data->video->codecpar->nb_coded_side_data,
++				AV_PKT_DATA_CONTENT_LIGHT_LEVEL, content_size, 0);
++			if (sd_)
++				memcpy(sd_->data, content, content_size);
++		}
++#else
+ 		av_stream_add_side_data(data->video,
+ 					AV_PKT_DATA_CONTENT_LIGHT_LEVEL,
+ 					(uint8_t *)content, content_size);
++#endif
+ 
+ 		AVMasteringDisplayMetadata *const mastering =
+ 			av_mastering_display_metadata_alloc();
+@@ -233,19 +244,45 @@
+ 		mastering->max_luminance = av_make_q(hdr_nominal_peak_level, 1);
+ 		mastering->has_primaries = 1;
+ 		mastering->has_luminance = 1;
++#if LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(61, 3, 100)
++		{
++			AVPacketSideData *sd_ = av_packet_side_data_new(
++				&data->video->codecpar->coded_side_data,
++				&data->video->codecpar->nb_coded_side_data,
++				AV_PKT_DATA_MASTERING_DISPLAY_METADATA,
++				sizeof(*mastering), 0);
++			if (sd_)
++				memcpy(sd_->data, mastering, sizeof(*mastering));
++		}
++#else
+ 		av_stream_add_side_data(data->video,
+ 					AV_PKT_DATA_MASTERING_DISPLAY_METADATA,
+ 					(uint8_t *)mastering,
+ 					sizeof(*mastering));
++#endif
+ 	}
+ 
+ 	closest_format = data->config.format;
++#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 0, 100)
++	{
++		const void *configs = NULL;
++		if (avcodec_get_supported_config(NULL, data->vcodec,
++						 AV_CODEC_CONFIG_PIX_FORMAT, 0, &configs,
++						 NULL) == 0 && configs) {
++			const int has_alpha = closest_format == AV_PIX_FMT_BGRA;
++			closest_format = avcodec_find_best_pix_fmt_of_list(
++				(const enum AVPixelFormat *)configs,
++				closest_format, has_alpha, NULL);
++		}
++	}
++#else
+ 	if (data->vcodec->pix_fmts) {
+ 		const int has_alpha = closest_format == AV_PIX_FMT_BGRA;
+ 		closest_format = avcodec_find_best_pix_fmt_of_list(
+ 			data->vcodec->pix_fmts, closest_format, has_alpha,
+ 			NULL);
+ 	}
++#endif
+ 
+ #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(57, 48, 101)
+ 	context = avcodec_alloc_context3(data->vcodec);
+@@ -387,9 +424,21 @@
+ 	if (aoi.speakers == SPEAKERS_4POINT1)
+ 		context->ch_layout = (AVChannelLayout)AV_CHANNEL_LAYOUT_4POINT1;
+ #endif
++#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 0, 100)
++	{
++		const void *configs = NULL;
++		context->sample_fmt = AV_SAMPLE_FMT_FLTP;
++		if (avcodec_get_supported_config(context, data->acodec,
++						 AV_CODEC_CONFIG_SAMPLE_FORMAT, 0, &configs,
++						 NULL) == 0 && configs)
++			context->sample_fmt =
++				((const enum AVSampleFormat *)configs)[0];
++	}
++#else
+ 	context->sample_fmt = data->acodec->sample_fmts
+ 				      ? data->acodec->sample_fmts[0]
+ 				      : AV_SAMPLE_FMT_FLTP;
++#endif
+ 
+ 	stream->time_base = context->time_base;
+ 
+--- a/deps/media-playback/media-playback/media.c
++++ b/deps/media-playback/media-playback/media.c
+@@ -504,7 +504,11 @@
+ 	}
+ 
+ 	if (!m->is_local_file && !d->got_first_keyframe) {
++#if LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(61, 0, 100)
++		if (!(f->flags & AV_PKT_FLAG_KEY))
++#else
+ 		if (!f->key_frame)
++#endif
+ 			return;
+ 
+ 		d->got_first_keyframe = true;
+--- a/deps/media-playback/media-playback/decode.c
++++ b/deps/media-playback/media-playback/decode.c
+@@ -128,8 +128,14 @@
+ {
+ 	uint32_t max_luminance = 0;
+ 
++#if LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(61, 3, 100)
++	for (int i = 0; i < stream->codecpar->nb_coded_side_data; i++) {
++		const AVPacketSideData *const sd =
++			&stream->codecpar->coded_side_data[i];
++#else
+ 	for (int i = 0; i < stream->nb_side_data; i++) {
+ 		const AVPacketSideData *const sd = &stream->side_data[i];
++#endif
+ 		switch (sd->type) {
+ 		case AV_PKT_DATA_MASTERING_DISPLAY_METADATA: {
+ 			const AVMasteringDisplayMetadata *mastering =

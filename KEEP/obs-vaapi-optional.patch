@@ -1,0 +1,41 @@
+--- a/plugins/obs-ffmpeg/CMakeLists.txt
++++ b/plugins/obs-ffmpeg/CMakeLists.txt
+@@ -108,11 +108,13 @@
+             jim-nvenc-ver.h
+             obs-ffmpeg.rc)
+ elseif(OS_LINUX OR OS_FREEBSD)
+-  find_package(Libva REQUIRED)
+-  find_package(Libpci REQUIRED)
+-
+-  target_sources(obs-ffmpeg PRIVATE obs-ffmpeg-vaapi.c vaapi-utils.c vaapi-utils.h)
+-  target_link_libraries(obs-ffmpeg PRIVATE Libva::va Libva::drm Libpci::pci)
++  option(ENABLE_VAAPI "Enable VAAPI support in obs-ffmpeg" OFF)
++  if(ENABLE_VAAPI)
++    find_package(Libva REQUIRED)
++    find_package(Libpci REQUIRED)
++    target_sources(obs-ffmpeg PRIVATE obs-ffmpeg-vaapi.c vaapi-utils.c vaapi-utils.h)
++    target_link_libraries(obs-ffmpeg PRIVATE Libva::va Libva::drm Libpci::pci)
++  endif()
+ endif()
+ 
+ set_target_properties_obs(obs-ffmpeg PROPERTIES FOLDER plugins/obs-ffmpeg PREFIX "")
+--- a/plugins/obs-ffmpeg/cmake/legacy.cmake
++++ b/plugins/obs-ffmpeg/cmake/legacy.cmake
+@@ -106,10 +106,13 @@
+             obs-ffmpeg.rc)
+ 
+ elseif(OS_POSIX AND NOT OS_MACOS)
+-  find_package(Libva REQUIRED)
+-  find_package(Libpci REQUIRED)
+-  target_sources(obs-ffmpeg PRIVATE obs-ffmpeg-vaapi.c vaapi-utils.c vaapi-utils.h)
+-  target_link_libraries(obs-ffmpeg PRIVATE Libva::va Libva::drm LIBPCI::LIBPCI)
++  option(ENABLE_VAAPI "Enable VAAPI support in obs-ffmpeg" OFF)
++  if(ENABLE_VAAPI)
++    find_package(Libva REQUIRED)
++    find_package(Libpci REQUIRED)
++    target_sources(obs-ffmpeg PRIVATE obs-ffmpeg-vaapi.c vaapi-utils.c vaapi-utils.h)
++    target_link_libraries(obs-ffmpeg PRIVATE Libva::va Libva::drm LIBPCI::LIBPCI)
++  endif()
+ endif()
+ 
+ setup_plugin_target(obs-ffmpeg)

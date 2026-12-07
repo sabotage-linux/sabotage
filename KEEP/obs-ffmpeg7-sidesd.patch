@@ -1,0 +1,71 @@
+--- a/libobs/media-io/media-remux.c
++++ b/libobs/media-io/media-remux.c
+@@ -102,6 +102,38 @@
+ 			return false;
+ 		}
+ 
++#if LIBAVFORMAT_VERSION_INT >= AV_VERSION_INT(61, 3, 100)
++		{
++			const AVPacketSideData *content_sd = av_packet_side_data_get(
++				in_stream->codecpar->coded_side_data,
++				in_stream->codecpar->nb_coded_side_data,
++				AV_PKT_DATA_CONTENT_LIGHT_LEVEL);
++			if (content_sd) {
++				AVPacketSideData *content_dst = av_packet_side_data_new(
++					&out_stream->codecpar->coded_side_data,
++					&out_stream->codecpar->nb_coded_side_data,
++					AV_PKT_DATA_CONTENT_LIGHT_LEVEL,
++					content_sd->size, 0);
++				if (content_dst)
++					memcpy(content_dst->data, content_sd->data,
++					       content_sd->size);
++			}
++			const AVPacketSideData *mastering_sd = av_packet_side_data_get(
++				in_stream->codecpar->coded_side_data,
++				in_stream->codecpar->nb_coded_side_data,
++				AV_PKT_DATA_MASTERING_DISPLAY_METADATA);
++			if (mastering_sd) {
++				AVPacketSideData *mastering_dst = av_packet_side_data_new(
++					&out_stream->codecpar->coded_side_data,
++					&out_stream->codecpar->nb_coded_side_data,
++					AV_PKT_DATA_MASTERING_DISPLAY_METADATA,
++					mastering_sd->size, 0);
++				if (mastering_dst)
++					memcpy(mastering_dst->data, mastering_sd->data,
++					       mastering_sd->size);
++			}
++		}
++#else
+ #if FF_API_BUFFER_SIZE_T
+ 		int content_size;
+ #else
+@@ -136,6 +168,7 @@
+ 				       mastering_size);
+ 			}
+ 		}
++#endif
+ 
+ #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(57, 48, 101)
+ 		ret = avcodec_parameters_copy(out_stream->codecpar,
+--- a/libobs/util/threading-posix.c
++++ b/libobs/util/threading-posix.c
+@@ -22,7 +22,9 @@
+ #include <mach/task.h>
+ #include <mach/mach_init.h>
+ #else
++#ifndef _GNU_SOURCE
+ #define _GNU_SOURCE
++#endif
+ #include <semaphore.h>
+ #endif
+ 
+--- a/libobs/util/platform-nix-portal.c
++++ b/libobs/util/platform-nix-portal.c
+@@ -16,6 +16,7 @@
+  */
+ 
+ #include <assert.h>
++#include <stdlib.h>
+ #include <gio/gio.h>
+ #include "bmem.h"
+ #include "dstr.h"

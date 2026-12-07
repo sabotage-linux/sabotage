@@ -1,0 +1,22 @@
+--- a/plugins/CMakeLists.txt
++++ b/plugins/CMakeLists.txt
+@@ -105,7 +105,7 @@
+   if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/obs-browser/CMakeLists.txt)
+     add_subdirectory(obs-browser)
+   else()
+-    obs_status(FATAL_ERROR "obs-browser submodule not available.")
++    obs_status(WARNING "obs-browser submodule not available, skipping browser plugin.")
+   endif()
+ endfunction()
+ 
+--- a/plugins/CMakeLists.txt
++++ b/plugins/CMakeLists.txt
+@@ -178,7 +178,7 @@
+ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/obs-websocket/CMakeLists.txt)
+   add_subdirectory(obs-websocket)
+ else()
+-  obs_status(FATAL_ERROR "obs-websocket submodule not available.")
++  obs_status(WARNING "obs-websocket submodule not available, skipping websocket plugin.")
+ endif()
+ 
+ add_subdirectory(image-source)
