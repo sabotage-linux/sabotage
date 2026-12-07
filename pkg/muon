@@ -1,10 +1,11 @@
 [mirrors]
-https://muon.build/releases/v0.5.0/muon-v0.5.0.tar.gz
+https://git.sr.ht/~lattis/muon/archive/0.5.0.tar.gz
 
 [vars]
-filesize=1262546
-sha512=1575aa928b88fd5f17c1cdf9f46359b4dde407ec11800813eb1c9d4b4a4d201f6ee0a715d2e6f693bf6dda63073980a7207086d4195e51eda96dd27af3319078
+filesize=580507
+sha512=f044756adf68b609f506cb0c2e9f31d781615fab5f5bfefac25af8fc6479b75fc7f70ed2766c01a5eed2968770277c484f4dad5c8614cda3e8edeb34891eb8d2
 pkgver=2
+tardir=muon-0.5.0
 
 [deps.host]
 samurai
