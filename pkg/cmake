@@ -1,10 +1,10 @@
 [mirrors]
-https://github.com/Kitware/CMake/releases/download/v3.20.3/cmake-3.20.3.tar.gz
+https://github.com/Kitware/CMake/releases/download/v3.31.8/cmake-3.31.8.tar.gz
 
 [vars]
-filesize=9440009
-sha512=ed2b8b04c759c4f7c5c363be33bf08e6677c710c1f937050a378ab5539136b919531e1c927b117b3d8d68d4bb613de8d92a3d4d50f3ab3bc98355febca779a1b
-pkgver=4
+filesize=11713806
+sha512=07dbb5af1d449760ef92a921e43c0a0a091989ac51ce3f8b7607bf617b8b56e47c675486d3c620c04f1105b7dfa3852b926915e0888ff46ea473cd01e572f461
+pkgver=5
 desc='immensely bloated build tool mostly used by windows and C++ folks'
 
 [deps]
@@ -14,10 +14,12 @@ curl
 expat
 zlib
 libarchive
+libressl
 
 [build]
 patch -p1 < "$K"/cmake-isystem.patch
 patch -p1 < "$K"/cmake-lib64.patch
+patch -p1 < "$K"/cmake-system-curl-proxytype.patch
 
 sed -i 's,curses_version,baudrate,' Source/Checks/Curses/CheckCurses.c
 sed -i 's,defined(HAVE_LIBCRYPTO),0,' Utilities/cmlibarchive/libarchive/archive_hmac.c

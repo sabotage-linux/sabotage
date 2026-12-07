@@ -1,12 +1,9 @@
-if sizeof void* is 33, then we deserve that our libs will be put into /lib64
-instead of /lib where they belong.
-
 --- a/Modules/GNUInstallDirs.cmake
 +++ b/Modules/GNUInstallDirs.cmake
-@@ -251,7 +251,7 @@
-         endif()
+@@ -295,7 +295,7 @@
        endif()
-     else() # not debian, rely on CMAKE_SIZEOF_VOID_P:
+     elseif(NOT DEFINED __system_type_for_install)
+       # not debian, alpine, arch, or conda so rely on CMAKE_SIZEOF_VOID_P:
 -      if("${CMAKE_SIZEOF_VOID_P}" EQUAL "8")
 +      if("${CMAKE_SIZEOF_VOID_P}" EQUAL "33")
          set(_LIBDIR_DEFAULT "lib64")
@@ -14,15 +11,20 @@ instead of /lib where they belong.
            set(__LAST_LIBDIR_DEFAULT "lib64")
 --- a/Modules/Platform/Linux.cmake
 +++ b/Modules/Platform/Linux.cmake
-@@ -51,9 +51,6 @@
+@@ -56,14 +56,6 @@
  
  include(Platform/UnixPaths)
  
 -# Debian has lib32 and lib64 paths only for compatibility so they should not be
 -# searched.
--if(NOT CMAKE_CROSSCOMPILING AND EXISTS "/etc/debian_version")
--  set_property(GLOBAL PROPERTY FIND_LIBRARY_USE_LIB32_PATHS FALSE)
--  set_property(GLOBAL PROPERTY FIND_LIBRARY_USE_LIB64_PATHS FALSE)
+-if(NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_COMPILER_SYSROOT)
+-  if (EXISTS "/etc/debian_version")
+-    set_property(GLOBAL PROPERTY FIND_LIBRARY_USE_LIB32_PATHS FALSE)
+-    set_property(GLOBAL PROPERTY FIND_LIBRARY_USE_LIB64_PATHS FALSE)
+-  endif()
+-  if (EXISTS "/etc/arch-release")
+-    set_property(GLOBAL PROPERTY FIND_LIBRARY_USE_LIB64_PATHS FALSE)
+-  endif()
 -endif()
 +# musl based distros don't use nonsensical lib32/lib64 dirs.
 +set_property(GLOBAL PROPERTY FIND_LIBRARY_USE_LIB32_PATHS FALSE)
