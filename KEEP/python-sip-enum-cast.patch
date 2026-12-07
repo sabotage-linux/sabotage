@@ -1,0 +1,20 @@
+--- a/sipgen/gencode.c
++++ b/sipgen/gencode.c
+@@ -2942,7 +2942,7 @@
+         emd = etab[i];
+ 
+         prcode(fp,
+-"    {%N, ", emd->pyname);
++"    {%N, (int)(", emd->pyname);
+ 
+         if (cd != NULL)
+         {
+@@ -2958,7 +2958,7 @@
+             prcode(fp, "%S::", mtd->iff->fqcname);
+         }
+ 
+-        prcode(fp, "%s, %d},\n", emd->cname, emd->ed->first_alt->enumnr);
++        prcode(fp, "%s), %d},\n", emd->cname, emd->ed->first_alt->enumnr);
+     }
+ 
+     prcode(fp,

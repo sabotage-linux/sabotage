@@ -9,6 +9,7 @@ sha512=8a2ff12553c4c0b31f5884ef292b9c233d0a1148c66c9bdea2b7f74ce151465a16f8e5110
 python
 
 [build]
+patch -p1 < "$K"/python-sip-enum-cast.patch
 python ./configure.py \
   --bindir="$butch_prefix"/bin \
   --incdir="$butch_prefix"/include/python2.7 \
