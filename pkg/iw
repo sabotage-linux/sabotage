@@ -10,6 +10,7 @@ sha512=1ce6335628641eb14ed71d39b96a9907fe36e597e6413fdce7f98f7007939bbdc3fac5af6
 pkgver=3
 
 [deps]
+kernel-headers
 libnl-tiny
 
 [deps.host]
