@@ -23,6 +23,7 @@ bison
 # rebuild libarchive to make sure you have version 3.3.x
 
 patch -p1 < "$K"/ostree-musl.patch
+patch -p1 < "$K"/ostree-renameat2-musl.patch
 
 [ -n "$CROSS_COMPILE" ] && \
   xconfflags="--host=$($CC -dumpmachine) \
