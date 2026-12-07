@@ -1,0 +1,111 @@
+--- a/libs/symcrypt/lib/aes-ymm.c
++++ b/libs/symcrypt/lib/aes-ymm.c
+@@ -15,7 +15,7 @@
+ #pragma clang attribute push (__attribute__((target("avx2,pclmul,vaes,vpclmulqdq"))), apply_to=function)
+ #else
+ #pragma GCC push_options
+-#pragma GCC target("avx2,pclmul,vaes,vpclmulqdq")
++#pragma GCC target("avx2,pclmul")
+ #endif
+ 
+ #include "xtsaes_definitions.h"
+--- a/libs/symcrypt/Makefile.in
++++ b/libs/symcrypt/Makefile.in
+@@ -16,7 +16,6 @@
+ 	lib/aes-key.c \
+ 	lib/aes-neon.c \
+ 	lib/aes-xmm.c \
+-	lib/aes-ymm.c \
+ 	lib/aesCtrDrbg.c \
+ 	lib/aescmac.c \
+ 	lib/aeskw.c \
+--- a/include/cor.idl
++++ b/include/cor.idl
+@@ -110,20 +110,20 @@
+ cpp_quote("#if defined(_DEFINE_META_DATA_META_CONSTANTS) && !defined(_META_DATA_META_CONSTANTS_DEFINED)")
+ cpp_quote("#define _META_DATA_META_CONSTANTS_DEFINED")
+ 
+-cpp_quote("const UINT iRidMax = 63;")
++cpp_quote("enum { iRidMax = 63 };")
+ 
+-cpp_quote("const UINT iCodedToken    = 64;")
+-cpp_quote("const UINT iCodedTokenMax = 95;")
++cpp_quote("enum { iCodedToken = 64 };")
++cpp_quote("enum { iCodedTokenMax = 95 };")
+ 
+-cpp_quote("const UINT iSHORT  = 96;")
+-cpp_quote("const UINT iUSHORT = 97;")
+-cpp_quote("const UINT iLONG   = 98;")
+-cpp_quote("const UINT iULONG  = 99;")
+-cpp_quote("const UINT iBYTE   = 100;")
++cpp_quote("enum { iSHORT = 96 };")
++cpp_quote("enum { iUSHORT = 97 };")
++cpp_quote("enum { iLONG = 98 };")
++cpp_quote("enum { iULONG = 99 };")
++cpp_quote("enum { iBYTE = 100 };")
+ 
+-cpp_quote("const UINT iSTRING = 101;")
+-cpp_quote("const UINT iGUID   = 102;")
+-cpp_quote("const UINT iBLOB   = 103;")
++cpp_quote("enum { iSTRING = 101 };")
++cpp_quote("enum { iGUID = 102 };")
++cpp_quote("enum { iBLOB = 103 };")
+ 
+ cpp_quote("inline int IsRidType(ULONG t) { return t <= iRidMax; }")
+ cpp_quote("inline int IsCodedTokenType(ULONG t) { return t >= iCodedToken && t <= iCodedTokenMax; }")
+--- a/libs/symcrypt/lib/aes-default.c
++++ b/libs/symcrypt/lib/aes-default.c
+@@ -521,6 +521,7 @@
+         SYMCRYPT_ASSERT( pState->pKey->pBlockCipher->blockSize == SYMCRYPT_GCM_BLOCK_SIZE );
+ 
+ #if SYMCRYPT_CPU_AMD64
++#ifndef __MINGW32__
+         if( SYMCRYPT_CPU_FEATURES_PRESENT( SYMCRYPT_CPU_FEATURES_FOR_VAES_256_CODE ) &&
+             (bytesToProcess >= GCM_YMM_MINBLOCKS * SYMCRYPT_GCM_BLOCK_SIZE) &&
+             SymCryptSaveYmm( &SaveData ) == SYMCRYPT_NO_ERROR )
+@@ -535,7 +536,9 @@
+                 bytesToProcess );
+ 
+             SymCryptRestoreYmm( &SaveData );
+-        } else {
++        } else
++#endif
++        {
+             SymCryptAesGcmEncryptStitchedXmm(
+                 &pState->pKey->blockcipherKey.aes,
+                 &pState->counterBlock[0],
+@@ -695,6 +698,7 @@
+         SYMCRYPT_ASSERT( pState->pKey->pBlockCipher->blockSize == SYMCRYPT_GCM_BLOCK_SIZE );
+ 
+ #if SYMCRYPT_CPU_AMD64
++#ifndef __MINGW32__
+         if( SYMCRYPT_CPU_FEATURES_PRESENT( SYMCRYPT_CPU_FEATURES_FOR_VAES_256_CODE ) &&
+             (bytesToProcess >= GCM_YMM_MINBLOCKS * SYMCRYPT_GCM_BLOCK_SIZE) &&
+             SymCryptSaveYmm( &SaveData ) == SYMCRYPT_NO_ERROR )
+@@ -709,7 +713,9 @@
+                 bytesToProcess );
+ 
+             SymCryptRestoreYmm( &SaveData );
+-        } else {
++        } else
++#endif
++        {
+             SymCryptAesGcmDecryptStitchedXmm(
+                 &pState->pKey->blockcipherKey.aes,
+                 &pState->counterBlock[0],
+--- a/libs/symcrypt/lib/cpuid.c
++++ b/libs/symcrypt/lib/cpuid.c
+@@ -161,7 +161,13 @@
+         if( (CPUInfo[WORD_ECX] & (1 << CPUID_1_ECX_OSXSAVE_BIT)) != 0 )
+         {
+             // OSXSAVE bit is set, we can use XGETBV
++#ifdef __clang__
+             xGetBvResult = _xgetbv( _XCR_XFEATURE_ENABLED_MASK );
++#else
++            { unsigned int lo, hi;
++              __asm__ volatile ("xgetbv" : "=a"(lo), "=d"(hi) : "c"((unsigned int)_XCR_XFEATURE_ENABLED_MASK));
++              xGetBvResult = ((unsigned long long)hi << 32) | lo; }
++#endif
+ 
+             // Check that bits 1 and 2 are set, corresponding to the XMM and YMM register state
+             if( (xGetBvResult & 0x6) == 0x6)
