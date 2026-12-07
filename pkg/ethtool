@@ -7,6 +7,7 @@ sha512=0962786475bb18da5e24315457ace8fe9caa9fb8957c78a10348e1f8411ca7eb910301732
 pkgver=7
 
 [deps]
+kernel-headers
 libmnl
 
 [build]
