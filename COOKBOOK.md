@@ -243,6 +243,18 @@ option to your `config`'s DEPS variable like so:
 
 See the wiki page "Bootstrap to HD Image" or `utils/write-hd-image`.
 
+The fstab template in KEEP/etc mounts the root filesystem with
+`noatime`, and rc.boot remounts `/` with `noatime` as well. Atime
+updates cost an inode write on essentially every file you read at
+least once a day under the kernel's default `relatime` policy. That
+is pure SSD wear for a timestamp almost nothing depends on.
+`noatime` only affects filesystems mounted with it. To also keep
+atime off from the kernel's very first mount of the root filesystem,
+before rc.boot runs, add `rootflags=noatime` to your bootloader's
+kernel command line, for example in your extlinux DEFAULT APPEND
+line. That covers only the device named by `root=`; additional
+disks and partitions still need `noatime` in their own fstab entries.
+
 
 ### Updating the system
 

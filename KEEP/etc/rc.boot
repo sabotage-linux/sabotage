@@ -53,7 +53,7 @@ cryptmount -M # make encrypted devices from /etc/crypttab available
 $rw && mount -o remount,ro /
 fsck -A -T -C -p
 mkdir -p /dev/shm /dev/pts
-$rw && mount -o remount,rw /
+$rw && mount -o remount,rw,noatime /
 
 swapon -a
 
