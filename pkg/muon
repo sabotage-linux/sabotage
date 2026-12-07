@@ -1,11 +1,11 @@
 [mirrors]
-https://git.sr.ht/~lattis/muon/archive/0.5.0.tar.gz
+https://dl.muon.build/v0.7.1/muon-v0.7.1.tar.gz
 
 [vars]
-filesize=580507
-sha512=f044756adf68b609f506cb0c2e9f31d781615fab5f5bfefac25af8fc6479b75fc7f70ed2766c01a5eed2968770277c484f4dad5c8614cda3e8edeb34891eb8d2
-pkgver=2
-tardir=muon-0.5.0
+filesize=1394523
+sha512=5459918efb6585f4f5a44ebe29166e5817488839b6d99b614250e65e2d82d8ce3ed34c09cbd317e316ba27bb3d81e9922f5bdc3e258a7b033e290c173b47dd14
+pkgver=3
+tardir=muon-v0.7.1
 
 [deps.host]
 samurai
@@ -13,6 +13,6 @@ samurai
 [build]
 CFLAGS=-DBOOTSTRAP_NO_SAMU ./bootstrap.sh build
 CFLAGS="$optcflags" LDFLAGS="$optldflags" \
-  build/muon-bootstrap setup -Dprefix="$butch_prefix" -Dsamurai=disabled build
+  build/muon-bootstrap setup -Dprefix="${butch_prefix:-/}" -Dsamurai=disabled build
 samu -v -j $MAKE_THREADS -C build
 DESTDIR="$butch_install_dir" build/muon -C build install
