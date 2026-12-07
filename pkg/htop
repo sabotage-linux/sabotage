@@ -7,6 +7,7 @@ sha512=59f3f06677076262e25a478552e4438ce37028e2f064d3fb78653d3213b48ae4d78c7e0d6
 pkgver=4
 
 [deps]
+kernel-headers
 curses
 
 [build]
