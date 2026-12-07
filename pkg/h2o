@@ -1,23 +1,27 @@
 [mirrors]
-https://github.com/h2o/h2o/archive/v1.7.0.tar.gz
+https://github.com/h2o/h2o/archive/refs/tags/v2.2.6.tar.gz
 
 [vars]
-filesize=6543732
-sha512=b905cd4c99f150495d7252cc911cfd05285dc8aa1874ffc078e57185b7b3f613d5d0ab7950198d1431e1ed610371f3bee282f7dfef65f1575cf333267ebafa06
-pkgver=3
-tardir=h2o-1.7.0
-tarball=h2o-1.7.0.tar.gz
+filesize=16257760
+sha512=f2f28905c01782a0432c9dfdb2f21054e0a4741ac4c5f26802d4b439d0172840aa215aba5dc7c9af62275dcc24de105674a3819384dc38246e43ce3e8263eb20
+pkgver=4
+tardir=h2o-2.2.6
+tarball=h2o-2.2.6.tar.gz
 service=h2o
 serviceflags="--down --log"
 
 [deps]
 libressl
+zlib
+libwslay
+libuv
 
 [deps.host]
 cmake
 perl
 
 [build]
+patch -p1 < "$K"/h2o-neverbleed-libressl.patch
 mkdir -p build && cd build
 for i in ar ld nm objcopy objdump strip ; do
 printf '#!/bin/sh\n%s%s "$@"\n' "$CROSS_COMPILE" "$i" > "$CROSS_COMPILE""$i"
@@ -28,15 +32,16 @@ done
 -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
 -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY \
 -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
--DCMAKE_AR="$CROSS_COMPILE"ar \
--DCMAKE_LD="$CROSS_COMPILE"ld \
--DCMAKE_NM="$CROSS_COMPILE"nm \
--DCMAKE_OBJCOPY="$CROSS_COMPILE"objcopy \
--DCMAKE_OBJDUMP="$CROSS_COMPILE"objdump \
--DCMAKE_STRIP="$CROSS_COMPILE"strip \
+-DCMAKE_AR=${CROSS_COMPILE}ar \
+-DCMAKE_LD=${CROSS_COMPILE}ld \
+-DCMAKE_NM=${CROSS_COMPILE}nm \
+-DCMAKE_OBJCOPY=${CROSS_COMPILE}objcopy \
+-DCMAKE_OBJDUMP=${CROSS_COMPILE}objdump \
+-DCMAKE_STRIP=${CROSS_COMPILE}strip \
 "
-CFLAGS="-D_GNU_SOURCE $optcflags" LDFLAGS="$optldflags" \
-cmake $xconfflags -DCMAKE_INSTALL_PREFIX="$butch_prefix" ..
+CFLAGS="-D_GNU_SOURCE $optcflags" \
+LDFLAGS="$optldflags  -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
+CXXFLAGS="$optcflags" \
+cmake $xconfflags -DCMAKE_INSTALL_PREFIX="$butch_prefix" -DWITH_BUNDLED_SSL=OFF -DWITH_MRUBY=OFF ..
 make VERBOSE=1 -j$MAKE_THREADS
 make DESTDIR="$butch_install_dir" install
-

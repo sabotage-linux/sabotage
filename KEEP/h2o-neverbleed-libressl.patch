@@ -1,0 +1,48 @@
+--- a/deps/neverbleed/neverbleed.c
++++ b/deps/neverbleed/neverbleed.c
+@@ -45,7 +45,7 @@
+ #endif
+ #include "neverbleed.h"
+ 
+-#if (!defined(LIBRESSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER >= 0x1010000fL)
++#if OPENSSL_VERSION_NUMBER >= 0x1010000fL
+ #define OPENSSL_1_1_API 1
+ #else
+ #define OPENSSL_1_1_API 0
+@@ -1486,6 +1486,14 @@
+     pipe_fds[0] = -1;
+ 
+     /* setup engine */
++#ifdef LIBRESSL_VERSION_NUMBER
++    /* LibreSSL does not provide the engine registration API
++     * (ENGINE_set_id/ENGINE_set_name/ENGINE_set_RSA/ENGINE_set_EC/ENGINE_add
++     * are absent); neverbleed cannot run. Fail cleanly. */
++    (void)rsa_method;
++    snprintf(errbuf, NEVERBLEED_ERRBUF_SIZE, "failed to initialize the OpenSSL engine");
++    goto Fail;
++#else
+     if ((nb->engine = ENGINE_new()) == NULL || !ENGINE_set_id(nb->engine, "neverbleed") ||
+         !ENGINE_set_name(nb->engine, "privilege separation software engine") || !ENGINE_set_RSA(nb->engine, rsa_method)
+ #if OPENSSL_1_1_API
+@@ -1496,6 +1504,7 @@
+         goto Fail;
+     }
+     ENGINE_add(nb->engine);
++#endif
+ 
+     /* setup thread key */
+     pthread_key_create(&nb->thread_key, dispose_thread_data);
+--- a/src/main.c
++++ b/src/main.c
+@@ -536,7 +536,11 @@
+     long ssl_options = SSL_OP_ALL;
+     uint64_t ocsp_update_interval = 4 * 60 * 60; /* defaults to 4 hours */
+     unsigned ocsp_max_failures = 3;              /* defaults to 3; permit 3 failures before temporary disabling OCSP stapling */
++#ifdef LIBRESSL_VERSION_NUMBER
++    int use_neverbleed = 0, use_picotls = 1;     /* LibreSSL has no engine registration API */
++#else
+     int use_neverbleed = 1, use_picotls = 1;     /* enabled by default */
++#endif
+ 
+     if (!listener_is_new) {
+         if (listener->ssl.size != 0 && ssl_node == NULL) {
