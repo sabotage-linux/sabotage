@@ -7,6 +7,7 @@ sha512=9ad2b80de8edd94f9b2e590bfbcd07d36234382595784d918ed47fc532859cabd4bcf45cb
 pkgver=5
 
 [deps]
+kernel-headers
 xz
 zlib
 
