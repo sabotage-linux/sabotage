@@ -1,6 +1,6 @@
 --- a/Lib/sysconfig/__init__.py
 +++ b/Lib/sysconfig/__init__.py
-@@ -451,6 +451,15 @@
+@@ -451,6 +451,24 @@
      ``scheme`` is the install scheme name. If not provided, it will
      return the default scheme for the current platform.
      """
@@ -14,5 +14,16 @@
 +            if vars.get(_k) == '':
 +                vars[_k] = '/'
      if expand:
-         return _expand_vars(scheme, vars)
+-        return _expand_vars(scheme, vars)
++        _res = _expand_vars(scheme, vars)
++        # SABOTAGE: with base="/", scheme entries expand to
++        # "//lib/..." etc. POSIX normpath preserves a leading
++        # double slash, and pip's change_root only strips one
++        # character, so "--root" installs landed in the live
++        # rootfs instead of the staging dir. collapse any
++        # leading slashes to one.
++        for _k in _res:
++            _res[_k] = '/' + _res[_k].lstrip('/')
++        return _res
      else:
+         return _INSTALL_SCHEMES[scheme]

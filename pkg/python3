@@ -4,7 +4,7 @@ https://www.python.org/ftp/python/3.13.11/Python-3.13.11.tar.xz
 [vars]
 filesize=22704352
 sha512=11a910785bb3edeb3888331f29d2514d539f08b07d3125186364ab0e261dab29c7e7c70fe08d89718c38b6053cbe932ac4a6062ac291871e6f4173d29425264a
-pkgver=8
+pkgver=9
 desc='interpreter for the python 3.x scripting language'
 python3_minor=13
 
