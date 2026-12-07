@@ -1,16 +1,15 @@
 [mirrors]
-http://ftp.openbsd.org/pub/OpenBSD/LibreSSL/libressl-3.1.5.tar.gz
+https://ftp.openbsd.org/pub/OpenBSD/LibreSSL/libressl-4.3.5.tar.gz
 
 [vars]
-filesize=3767605
-sha512=b1e576a654d4f740ef466e5291344ee9a65276f2a1d4975bf93c407b8b51d78dd99f381f1d14162ed1f6b6e7f14a67ccdd377e7d9f71ef2875cc8cf17f580c51
-pkgver=12
+filesize=9283027
+sha512=b4f3807aa04074fe70805a9fe780bba7e3f2167517fcad58474eac78a6cfceb00b0ec5d38e1c246975842b093fceb2fb43a1d1014e5a3e72db7b7bd5f05ad3bf
+pkgver=13
 desc="tls and crypto library. replaces openssl"
 
 [deps]
 
 [build]
-patch -p1 < "$K"/libressl-bn_sqrt.patch
 [ -n "$CROSS_COMPILE" ] && \
   xconfflags="--host=$($CC -dumpmachine) \
   --with-sysroot=$butch_root_dir"
