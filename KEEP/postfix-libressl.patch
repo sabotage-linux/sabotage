@@ -1,12 +1,51 @@
---- a/src/tls/tls.h
-+++ b/src/tls/tls.h
-@@ -78,6 +78,9 @@
- #include <openssl/opensslv.h>		/* OPENSSL_VERSION_NUMBER */
- #include <openssl/ssl.h>
+--- a/makedefs
++++ b/makedefs
+@@ -570,7 +570,7 @@
+ 		: ${SHLIB_ENV="LD_LIBRARY_PATH=`pwd`/lib"}
+ 		: ${PLUGIN_LD="${CC-gcc} -shared"}
+ 		;;
+- Linux.[345].*)	SYSTYPE=LINUX$RELEASE_MAJOR
++ Linux.[0-9]*)	SYSTYPE=LINUX$RELEASE_MAJOR
+ 		case "$CCARGS" in
+ 		 *-DNO_DB*) ;;
+ 		 *-DHAS_DB*) ;;
+--- a/src/util/sys_defs.h
++++ b/src/util/sys_defs.h
+@@ -749,7 +749,7 @@
+  /*
+   * LINUX.
+   */
+-#if defined(LINUX2) || defined(LINUX3) || defined(LINUX4) || defined(LINUX5)
++#if defined(LINUX2) || defined(LINUX3) || defined(LINUX4) || defined(LINUX5) || defined(LINUX6) || defined(LINUX7) || defined(LINUX8) || defined(LINUX9)
+ #define SUPPORTED
+ #define UINT32_TYPE	unsigned int
+ #define UINT16_TYPE	unsigned short
+--- a/src/tls/tls_certkey.c
++++ b/src/tls/tls_certkey.c
+@@ -149,7 +149,7 @@
  
-+#undef OPENSSL_VERSION_NUMBER
-+#define OPENSSL_VERSION_NUMBER  0x1000900fUL
-+
-  /* Appease indent(1) */
- #define x509_stack_t STACK_OF(X509)
- #define general_name_stack_t STACK_OF(GENERAL_NAME)
+ /* use_chain - load cert, key and chain into ctx or ssl */
+ 
+-#if OPENSSL_VERSION_NUMBER >= 0x1010100fUL
++#if OPENSSL_VERSION_NUMBER >= 0x1010100fUL && !defined(LIBRESSL_VERSION_NUMBER)
+ static int use_chain(pem_load_state_t *st)
+ {
+     int     ret;
+--- a/src/tls/tls_misc.c
++++ b/src/tls/tls_misc.c
+@@ -1522,13 +1522,13 @@
+      * Improves interoperability with clients and servers that prematurely
+      * deploy SHA-2 certificates.  Also facilitates DANE and TA support.
+      */
+-#if defined(LN_sha256) && defined(NID_sha256) && !defined(OPENSSL_NO_SHA256)
++#if defined(LN_sha256) && defined(NID_sha256) && !defined(OPENSSL_NO_SHA256) && !defined(LIBRESSL_VERSION_NUMBER)
+     if (!EVP_get_digestbyname(LN_sha224))
+ 	EVP_add_digest(EVP_sha224());
+     if (!EVP_get_digestbyname(LN_sha256))
+ 	EVP_add_digest(EVP_sha256());
+ #endif
+-#if defined(LN_sha512) && defined(NID_sha512) && !defined(OPENSSL_NO_SHA512)
++#if defined(LN_sha512) && defined(NID_sha512) && !defined(OPENSSL_NO_SHA512) && !defined(LIBRESSL_VERSION_NUMBER)
+     if (!EVP_get_digestbyname(LN_sha384))
+ 	EVP_add_digest(EVP_sha384());
+     if (!EVP_get_digestbyname(LN_sha512))
