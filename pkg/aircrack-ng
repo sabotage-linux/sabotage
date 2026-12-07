@@ -1,10 +1,12 @@
 [mirrors]
-http://download.aircrack-ng.org/aircrack-ng-1.2-rc4.tar.gz
+https://github.com/aircrack-ng/aircrack-ng/archive/refs/tags/1.7.tar.gz
 
 [vars]
-filesize=4379880
-sha512=f1e1d465813a5f00fd8f8b287353033ea30b657a4c3a9fe81281ab2546d3238690f0659076bff53703fbc796ba40efb16115804d21f8516adca2c774fefea20c
-pkgver=5
+tardir=aircrack-ng-1.7
+tarball=aircrack-ng-1.7-src.tar.gz
+filesize=7740634
+sha512=3e6433cba1d6b122701245e8904480de9957dad033c1642cc45b30339e9391ffa21b39b2cc712bcba79bc2c2e26f2964be8f28a27081dc4bb323792cb7df2478
+pkgver=6
 desc='cracking/monitoring/security assessment tool for wireless networks'
 
 [deps]
@@ -20,21 +22,18 @@ procps
 ethtool
 
 [build]
-# circumventing the utterly broken autocfg script introduced in
-# https://github.com/aircrack-ng/aircrack-ng/commit/37af2dfcccedf667e4a8747ee897ac9d9269b1e9
-cat << EOF > common.cfg
-PTHREAD=Y
-NEWSSE=false
-# get back besside-ng
-EXPERIMENTAL=TRUE
-EOF
+autoreconf -i
 
-patch -p1 < "$K"/aircrack-ng-wep-ska.patch
-patch -p1 < "$K"/aircrack-ng-grep.patch
-patch -p1 < "$K"/aircrack-ng-modinfo.patch
-patch -p1 < "$K"/aircrack-ng-multi-cap.patch
-[ -n "$CROSS_COMPILE" ] && export CC="$CC -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib"
+[ -n "$CROSS_COMPILE" ] && \
+  xconfflags="--host=$($CC -dumpmachine|sed 's/musl/gnu/') \
+  --with-sysroot=$butch_root_dir"
+
+CPPFLAGS="-D_GNU_SOURCE" CFLAGS="$optcflags" CXXFLAGS="$optcflags" \
+LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
+  ./configure -C --prefix="$butch_prefix" --disable-nls $xconfflags \
+  --with-experimental \
+  --sbindir="$butch_prefix"/bin
+
 make -j$MAKE_THREADS
-make prefix="$butch_prefix" sbindir="$butch_prefix"/bin \
-  DESTDIR="$butch_install_dir" install
+make DESTDIR="$butch_install_dir" install
 cp "$K"/aircrack-ng-frontend "$butch_install_dir""$butch_prefix"/bin
