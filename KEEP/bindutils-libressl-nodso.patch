@@ -1,0 +1,1215 @@
+--- a/configure
++++ b/configure
+@@ -15756,7 +15756,7 @@
+ else
+   { $as_echo "$as_me:${as_lineno-$LINENO}: result: unknown" >&5
+ $as_echo "unknown" >&6; }
+-		 as_fn_error $? "OpenSSL has unsupported dynamic loading" "$LINENO" 5
++		 : # LibreSSL has no DSO support; dynamic loading not needed
+ fi
+ rm -f core conftest.err conftest.$ac_objext \
+     conftest$ac_exeext conftest.$ac_ext
+--- a/lib/dns/openssl_link.c
++++ b/lib/dns/openssl_link.c
+@@ -303,7 +303,7 @@
+ 		result = ISC_R_NOMEMORY;
+ 		break;
+ 	default:
+-#ifdef HAVE_OPENSSL_ECDSA
++#if defined(HAVE_OPENSSL_ECDSA) && !defined(LIBRESSL_VERSION_NUMBER)
+ 		if (lib == ERR_R_ECDSA_LIB &&
+ 		    reason == ECDSA_R_RANDOM_NUMBER_GENERATION_FAILED) {
+ 			result = ISC_R_NOENTROPY;
+--- a/lib/dns/openssldh_link.c
++++ b/lib/dns/openssldh_link.c
+@@ -71,7 +71,11 @@
+ 
+ static isc_result_t openssldh_todns(const dst_key_t *key, isc_buffer_t *data);
+ 
+-static BIGNUM bn2, bn768, bn1024, bn1536;
++static BIGNUM *bn2p, *bn768p, *bn1024p, *bn1536p;
++#define bn2 (*bn2p)
++#define bn768 (*bn768p)
++#define bn1024 (*bn1024p)
++#define bn1536 (*bn1536p)
+ 
+ static isc_result_t
+ openssldh_computesecret(const dst_key_t *pub, const dst_key_t *priv,
+@@ -92,7 +96,7 @@
+ 	isc_buffer_availableregion(secret, &r);
+ 	if (r.length < len)
+ 		return (ISC_R_NOSPACE);
+-	ret = DH_compute_key(r.base, dhpub->pub_key, dhpriv);
++	ret = DH_compute_key(r.base, DH_get0_pub_key(dhpub), dhpriv);
+ 	if (ret <= 0)
+ 		return (dst__openssl_toresult2("DH_compute_key",
+ 					       DST_R_COMPUTESECRETFAILURE));
+@@ -113,17 +117,17 @@
+ 	else if (dh1 == NULL || dh2 == NULL)
+ 		return (ISC_FALSE);
+ 
+-	status = BN_cmp(dh1->p, dh2->p) ||
+-		 BN_cmp(dh1->g, dh2->g) ||
+-		 BN_cmp(dh1->pub_key, dh2->pub_key);
++	status = BN_cmp(DH_get0_p(dh1), DH_get0_p(dh2)) ||
++		 BN_cmp(DH_get0_g(dh1), DH_get0_g(dh2)) ||
++		 BN_cmp(DH_get0_pub_key(dh1), DH_get0_pub_key(dh2));
+ 
+ 	if (status != 0)
+ 		return (ISC_FALSE);
+ 
+-	if (dh1->priv_key != NULL || dh2->priv_key != NULL) {
+-		if (dh1->priv_key == NULL || dh2->priv_key == NULL)
++	if (DH_get0_priv_key(dh1) != NULL || DH_get0_priv_key(dh2) != NULL) {
++		if (DH_get0_priv_key(dh1) == NULL || DH_get0_priv_key(dh2) == NULL)
+ 			return (ISC_FALSE);
+-		if (BN_cmp(dh1->priv_key, dh2->priv_key) != 0)
++		if (BN_cmp(DH_get0_priv_key(dh1), DH_get0_priv_key(dh2)) != 0)
+ 			return (ISC_FALSE);
+ 	}
+ 	return (ISC_TRUE);
+@@ -142,8 +146,8 @@
+ 	else if (dh1 == NULL || dh2 == NULL)
+ 		return (ISC_FALSE);
+ 
+-	status = BN_cmp(dh1->p, dh2->p) ||
+-		 BN_cmp(dh1->g, dh2->g);
++	status = BN_cmp(DH_get0_p(dh1), DH_get0_p(dh2)) ||
++		 BN_cmp(DH_get0_g(dh1), DH_get0_g(dh2));
+ 
+ 	if (status != 0)
+ 		return (ISC_FALSE);
+@@ -161,7 +165,7 @@
+ 
+ 	UNUSED(n);
+ 
+-	u.dptr = cb->arg;
++	u.dptr = BN_GENCB_get_arg(cb);
+ 	if (u.fptr != NULL)
+ 		u.fptr(p);
+ 	return (1);
+@@ -172,7 +176,7 @@
+ openssldh_generate(dst_key_t *key, int generator, void (*callback)(int)) {
+ 	DH *dh = NULL;
+ #if OPENSSL_VERSION_NUMBER > 0x00908000L
+-	BN_GENCB cb;
++	BN_GENCB *cb = BN_GENCB_new();
+ 	union {
+ 		void *dptr;
+ 		void (*fptr)(int);
+@@ -191,12 +195,11 @@
+ 			if (dh == NULL)
+ 				return (dst__openssl_toresult(ISC_R_NOMEMORY));
+ 			if (key->key_size == 768)
+-				dh->p = &bn768;
++				DH_set0_pqg(dh, &bn768, NULL, &bn2);
+ 			else if (key->key_size == 1024)
+-				dh->p = &bn1024;
++				DH_set0_pqg(dh, &bn1024, NULL, &bn2);
+ 			else
+-				dh->p = &bn1536;
+-			dh->g = &bn2;
++				DH_set0_pqg(dh, &bn1536, NULL, &bn2);
+ 		} else
+ 			generator = 2;
+ 	}
+@@ -208,14 +211,14 @@
+ 			return (dst__openssl_toresult(ISC_R_NOMEMORY));
+ 
+ 		if (callback == NULL) {
+-			BN_GENCB_set_old(&cb, NULL, NULL);
++			BN_GENCB_set_old(cb, NULL, NULL);
+ 		} else {
+ 			u.fptr = callback;
+-			BN_GENCB_set(&cb, &progress_cb, u.dptr);
++			BN_GENCB_set(cb, &progress_cb, u.dptr);
+ 		}
+ 
+ 		if (!DH_generate_parameters_ex(dh, key->key_size, generator,
+-					       &cb)) {
++					       cb)) {
+ 			DH_free(dh);
+ 			return (dst__openssl_toresult2(
+ 					"DH_generate_parameters_ex",
+@@ -236,7 +239,7 @@
+ 		return (dst__openssl_toresult2("DH_generate_key",
+ 					       DST_R_OPENSSLFAILURE));
+ 	}
+-	dh->flags &= ~DH_FLAG_CACHE_MONT_P;
++	/* flags not exposed by LibreSSL; perf-only */
+ 
+ 	key->keydata.dh = dh;
+ 
+@@ -246,7 +249,7 @@
+ static isc_boolean_t
+ openssldh_isprivate(const dst_key_t *key) {
+ 	DH *dh = key->keydata.dh;
+-	return (ISC_TF(dh != NULL && dh->priv_key != NULL));
++	return (ISC_TF(dh != NULL && DH_get0_priv_key(dh) != NULL));
+ }
+ 
+ static void
+@@ -256,10 +259,20 @@
+ 	if (dh == NULL)
+ 		return;
+ 
+-	if (dh->p == &bn768 || dh->p == &bn1024 || dh->p == &bn1536)
+-		dh->p = NULL;
+-	if (dh->g == &bn2)
+-		dh->g = NULL;
++	{
++		const BIGNUM *dp = NULL, *dg = NULL;
++		BIGNUM *np = NULL, *ng = NULL;
++		DH_get0_pqg(dh, &dp, NULL, &dg);
++		if (dp == &bn768 || dp == &bn1024 || dp == &bn1536)
++			np = BN_new();
++		else if (dp != NULL)
++			np = BN_dup(dp);
++		if (dg == &bn2)
++			ng = BN_new();
++		else if (dg != NULL)
++			ng = BN_dup(dg);
++		(void)DH_set0_pqg(dh, np, NULL, ng);
++	}
+ 	DH_free(dh);
+ 	key->keydata.dh = NULL;
+ }
+@@ -294,40 +307,40 @@
+ 
+ 	isc_buffer_availableregion(data, &r);
+ 
+-	if (dh->g == &bn2 &&
+-	    (dh->p == &bn768 || dh->p == &bn1024 || dh->p == &bn1536)) {
++	if (DH_get0_g(dh) == &bn2 &&
++	    (DH_get0_p(dh) == &bn768 || DH_get0_p(dh) == &bn1024 || DH_get0_p(dh) == &bn1536)) {
+ 		plen = 1;
+ 		glen = 0;
+ 	}
+ 	else {
+-		plen = BN_num_bytes(dh->p);
+-		glen = BN_num_bytes(dh->g);
++		plen = BN_num_bytes(DH_get0_p(dh));
++		glen = BN_num_bytes(DH_get0_g(dh));
+ 	}
+-	publen = BN_num_bytes(dh->pub_key);
++	publen = BN_num_bytes(DH_get0_pub_key(dh));
+ 	dnslen = plen + glen + publen + 6;
+ 	if (r.length < (unsigned int) dnslen)
+ 		return (ISC_R_NOSPACE);
+ 
+ 	uint16_toregion(plen, &r);
+ 	if (plen == 1) {
+-		if (dh->p == &bn768)
++		if (DH_get0_p(dh) == &bn768)
+ 			*r.base = 1;
+-		else if (dh->p == &bn1024)
++		else if (DH_get0_p(dh) == &bn1024)
+ 			*r.base = 2;
+ 		else
+ 			*r.base = 3;
+ 	}
+ 	else
+-		BN_bn2bin(dh->p, r.base);
++		BN_bn2bin(DH_get0_p(dh), r.base);
+ 	r.base += plen;
+ 
+ 	uint16_toregion(glen, &r);
+ 	if (glen > 0)
+-		BN_bn2bin(dh->g, r.base);
++		BN_bn2bin(DH_get0_g(dh), r.base);
+ 	r.base += glen;
+ 
+ 	uint16_toregion(publen, &r);
+-	BN_bn2bin(dh->pub_key, r.base);
++	BN_bn2bin(DH_get0_pub_key(dh), r.base);
+ 	r.base += publen;
+ 
+ 	isc_buffer_add(data, dnslen);
+@@ -349,7 +362,7 @@
+ 	dh = DH_new();
+ 	if (dh == NULL)
+ 		return (dst__openssl_toresult(ISC_R_NOMEMORY));
+-	dh->flags &= ~DH_FLAG_CACHE_MONT_P;
++	/* flags not exposed by LibreSSL; perf-only */
+ 
+ 	/*
+ 	 * Read the prime length.  1 & 2 are table entries, > 16 means a
+@@ -375,13 +388,13 @@
+ 			special = uint16_fromregion(&r);
+ 		switch (special) {
+ 			case 1:
+-				dh->p = &bn768;
++				DH_set0_pqg(dh, &bn768, NULL, NULL);
+ 				break;
+ 			case 2:
+-				dh->p = &bn1024;
++				DH_set0_pqg(dh, &bn1024, NULL, NULL);
+ 				break;
+ 			case 3:
+-				dh->p = &bn1536;
++				DH_set0_pqg(dh, &bn1536, NULL, NULL);
+ 				break;
+ 			default:
+ 				DH_free(dh);
+@@ -389,7 +402,7 @@
+ 		}
+ 	}
+ 	else {
+-		dh->p = BN_bin2bn(r.base, plen, NULL);
++		DH_set0_pqg(dh, BN_bin2bn(r.base, plen, NULL), NULL, NULL);
+ 		r.base += plen;
+ 	}
+ 
+@@ -409,16 +422,14 @@
+ 	}
+ 	if (special != 0) {
+ 		if (glen == 0)
+-			dh->g = &bn2;
++			DH_set0_pqg(dh, NULL, NULL, &bn2);
+ 		else {
+-			dh->g = BN_bin2bn(r.base, glen, NULL);
+-			if (BN_cmp(dh->g, &bn2) == 0) {
+-				BN_free(dh->g);
+-				dh->g = &bn2;
+-			}
+-			else {
+-				DH_free(dh);
+-				return (DST_R_INVALIDPUBLICKEY);
++			BIGNUM *gbn = BN_bin2bn(r.base, glen, NULL);
++			if (BN_cmp(gbn, &bn2) == 0) {
++				BN_free(gbn);
++				DH_set0_pqg(dh, NULL, NULL, &bn2);
++			} else {
++				DH_set0_pqg(dh, NULL, NULL, gbn);
+ 			}
+ 		}
+ 	}
+@@ -427,7 +438,7 @@
+ 			DH_free(dh);
+ 			return (DST_R_INVALIDPUBLICKEY);
+ 		}
+-		dh->g = BN_bin2bn(r.base, glen, NULL);
++		DH_set0_pqg(dh, NULL, NULL, BN_bin2bn(r.base, glen, NULL));
+ 	}
+ 	r.base += glen;
+ 
+@@ -440,10 +451,10 @@
+ 		DH_free(dh);
+ 		return (DST_R_INVALIDPUBLICKEY);
+ 	}
+-	dh->pub_key = BN_bin2bn(r.base, publen, NULL);
++	DH_set0_key(dh, BN_bin2bn(r.base, publen, NULL), NULL);
+ 	r.base += publen;
+ 
+-	key->key_size = BN_num_bits(dh->p);
++	key->key_size = BN_num_bits(DH_get0_p(dh));
+ 
+ 	isc_buffer_forward(data, plen + glen + publen + 6);
+ 
+@@ -470,7 +481,7 @@
+ 
+ 	memset(bufs, 0, sizeof(bufs));
+ 	for (i = 0; i < 4; i++) {
+-		bufs[i] = isc_mem_get(key->mctx, BN_num_bytes(dh->p));
++		bufs[i] = isc_mem_get(key->mctx, BN_num_bytes(DH_get0_p(dh)));
+ 		if (bufs[i] == NULL) {
+ 			result = ISC_R_NOMEMORY;
+ 			goto fail;
+@@ -480,26 +491,26 @@
+ 	i = 0;
+ 
+ 	priv.elements[i].tag = TAG_DH_PRIME;
+-	priv.elements[i].length = BN_num_bytes(dh->p);
+-	BN_bn2bin(dh->p, bufs[i]);
++	priv.elements[i].length = BN_num_bytes(DH_get0_p(dh));
++	BN_bn2bin(DH_get0_p(dh), bufs[i]);
+ 	priv.elements[i].data = bufs[i];
+ 	i++;
+ 
+ 	priv.elements[i].tag = TAG_DH_GENERATOR;
+-	priv.elements[i].length = BN_num_bytes(dh->g);
+-	BN_bn2bin(dh->g, bufs[i]);
++	priv.elements[i].length = BN_num_bytes(DH_get0_g(dh));
++	BN_bn2bin(DH_get0_g(dh), bufs[i]);
+ 	priv.elements[i].data = bufs[i];
+ 	i++;
+ 
+ 	priv.elements[i].tag = TAG_DH_PRIVATE;
+-	priv.elements[i].length = BN_num_bytes(dh->priv_key);
+-	BN_bn2bin(dh->priv_key, bufs[i]);
++	priv.elements[i].length = BN_num_bytes(DH_get0_priv_key(dh));
++	BN_bn2bin(DH_get0_priv_key(dh), bufs[i]);
+ 	priv.elements[i].data = bufs[i];
+ 	i++;
+ 
+ 	priv.elements[i].tag = TAG_DH_PUBLIC;
+-	priv.elements[i].length = BN_num_bytes(dh->pub_key);
+-	BN_bn2bin(dh->pub_key, bufs[i]);
++	priv.elements[i].length = BN_num_bytes(DH_get0_pub_key(dh));
++	BN_bn2bin(DH_get0_pub_key(dh), bufs[i]);
+ 	priv.elements[i].data = bufs[i];
+ 	i++;
+ 
+@@ -509,7 +520,7 @@
+ 	for (i = 0; i < 4; i++) {
+ 		if (bufs[i] == NULL)
+ 			break;
+-		isc_mem_put(key->mctx, bufs[i], BN_num_bytes(dh->p));
++		isc_mem_put(key->mctx, bufs[i], BN_num_bytes(DH_get0_p(dh)));
+ 	}
+ 	return (result);
+ }
+@@ -537,7 +548,7 @@
+ 	dh = DH_new();
+ 	if (dh == NULL)
+ 		DST_RET(ISC_R_NOMEMORY);
+-	dh->flags &= ~DH_FLAG_CACHE_MONT_P;
++	/* flags not exposed by LibreSSL; perf-only */
+ 	key->keydata.dh = dh;
+ 
+ 	for (i = 0; i < priv.nelements; i++) {
+@@ -549,45 +560,40 @@
+ 
+ 		switch (priv.elements[i].tag) {
+ 			case TAG_DH_PRIME:
+-				dh->p = bn;
++				DH_set0_pqg(dh, bn, NULL, NULL);
+ 				break;
+ 			case TAG_DH_GENERATOR:
+-				dh->g = bn;
++				DH_set0_pqg(dh, NULL, NULL, bn);
+ 				break;
+ 			case TAG_DH_PRIVATE:
+-				dh->priv_key = bn;
++				DH_set0_key(dh, NULL, bn);
+ 				break;
+ 			case TAG_DH_PUBLIC:
+-				dh->pub_key = bn;
++				DH_set0_key(dh, bn, NULL);
+ 				break;
+ 		}
+ 	}
+ 	dst__privstruct_free(&priv, mctx);
+ 
+-	key->key_size = BN_num_bits(dh->p);
++	key->key_size = BN_num_bits(DH_get0_p(dh));
+ 
+ 	if ((key->key_size == 768 ||
+ 	     key->key_size == 1024 ||
+ 	     key->key_size == 1536) &&
+-	    BN_cmp(dh->g, &bn2) == 0)
++	    BN_cmp(DH_get0_g(dh), &bn2) == 0)
+ 	{
+-		if (key->key_size == 768 && BN_cmp(dh->p, &bn768) == 0) {
+-			BN_free(dh->p);
+-			BN_free(dh->g);
+-			dh->p = &bn768;
+-			dh->g = &bn2;
+-		} else if (key->key_size == 1024 &&
+-			   BN_cmp(dh->p, &bn1024) == 0) {
+-			BN_free(dh->p);
+-			BN_free(dh->g);
+-			dh->p = &bn1024;
+-			dh->g = &bn2;
+-		} else if (key->key_size == 1536 &&
+-			   BN_cmp(dh->p, &bn1536) == 0) {
+-			BN_free(dh->p);
+-			BN_free(dh->g);
+-			dh->p = &bn1536;
+-			dh->g = &bn2;
++		if ((key->key_size == 768 && BN_cmp(DH_get0_p(dh), &bn768) == 0) ||
++		    (key->key_size == 1024 && BN_cmp(DH_get0_p(dh), &bn1024) == 0) ||
++		    (key->key_size == 1536 && BN_cmp(DH_get0_p(dh), &bn1536) == 0)) {
++			BIGNUM *np = NULL, *ng = NULL;
++			if (key->key_size == 768)
++				np = &bn768;
++			else if (key->key_size == 1024)
++				np = &bn1024;
++			else
++				np = &bn1536;
++			ng = &bn2;
++			(void)DH_set0_pqg(dh, np, NULL, ng);
+ 		}
+ 	}
+ 
+@@ -628,10 +634,10 @@
+ 
+ static void
+ openssldh_cleanup(void) {
+-	BN_free(&bn2);
+-	BN_free(&bn768);
+-	BN_free(&bn1024);
+-	BN_free(&bn1536);
++	BN_free(bn2p);
++	BN_free(bn768p);
++	BN_free(bn1024p);
++	BN_free(bn1536p);
+ }
+ 
+ static dst_func_t openssldh_functions = {
+@@ -662,14 +668,14 @@
+ dst__openssldh_init(dst_func_t **funcp) {
+ 	REQUIRE(funcp != NULL);
+ 	if (*funcp == NULL) {
+-		BN_init(&bn2);
+-		BN_init(&bn768);
+-		BN_init(&bn1024);
+-		BN_init(&bn1536);
+-		BN_set_word(&bn2, 2);
+-		BN_fromhex(&bn768, PRIME768);
+-		BN_fromhex(&bn1024, PRIME1024);
+-		BN_fromhex(&bn1536, PRIME1536);
++		bn2p = BN_new();
++		bn768p = BN_new();
++		bn1024p = BN_new();
++		bn1536p = BN_new();
++		BN_set_word(bn2p, 2);
++		BN_fromhex(bn768p, PRIME768);
++		BN_fromhex(bn1024p, PRIME1024);
++		BN_fromhex(bn1536p, PRIME1536);
+ 		*funcp = &openssldh_functions;
+ 	}
+ 	return (ISC_R_SUCCESS);
+--- a/lib/dns/openssldsa_link.c
++++ b/lib/dns/openssldsa_link.c
+@@ -66,7 +66,7 @@
+ 	if (evp_md_ctx == NULL)
+ 		return (ISC_R_NOMEMORY);
+ 
+-	if (!EVP_DigestInit_ex(evp_md_ctx, EVP_dss1(), NULL)) {
++	if (!EVP_DigestInit_ex(evp_md_ctx, EVP_sha1(), NULL)) {
+ 		EVP_MD_CTX_destroy(evp_md_ctx);
+ 			return (ISC_R_FAILURE);
+ 	}
+@@ -210,9 +210,13 @@
+ 					       DST_R_SIGNFAILURE));
+ #endif
+ 	*r.base++ = (key->key_size - 512)/64;
+-	BN_bn2bin_fixed(dsasig->r, r.base, ISC_SHA1_DIGESTLENGTH);
+-	r.base += ISC_SHA1_DIGESTLENGTH;
+-	BN_bn2bin_fixed(dsasig->s, r.base, ISC_SHA1_DIGESTLENGTH);
++	{
++		const BIGNUM *sr = NULL, *ss = NULL;
++		DSA_SIG_get0(dsasig, &sr, &ss);
++		BN_bn2bin_fixed(sr, r.base, ISC_SHA1_DIGESTLENGTH);
++		r.base += ISC_SHA1_DIGESTLENGTH;
++		BN_bn2bin_fixed(ss, r.base, ISC_SHA1_DIGESTLENGTH);
++	}
+ 	r.base += ISC_SHA1_DIGESTLENGTH;
+ 	DSA_SIG_free(dsasig);
+ 	isc_buffer_add(sig, ISC_SHA1_DIGESTLENGTH * 2 + 1);
+@@ -259,9 +263,9 @@
+ 	dsasig = DSA_SIG_new();
+ 	if (dsasig == NULL)
+ 		return (ISC_R_NOMEMORY);
+-	dsasig->r = BN_bin2bn(cp, ISC_SHA1_DIGESTLENGTH, NULL);
+-	cp += ISC_SHA1_DIGESTLENGTH;
+-	dsasig->s = BN_bin2bn(cp, ISC_SHA1_DIGESTLENGTH, NULL);
++	DSA_SIG_set0(dsasig, BN_bin2bn(cp, ISC_SHA1_DIGESTLENGTH, NULL),
++		     BN_bin2bn(cp + ISC_SHA1_DIGESTLENGTH, ISC_SHA1_DIGESTLENGTH, NULL));
++	cp += ISC_SHA1_DIGESTLENGTH * 2;
+ 
+ #if 0
+ 	pkey = EVP_PKEY_new();
+@@ -311,20 +315,22 @@
+ 	else if (dsa1 == NULL || dsa2 == NULL)
+ 		return (ISC_FALSE);
+ 
+-	status = BN_cmp(dsa1->p, dsa2->p) ||
+-		 BN_cmp(dsa1->q, dsa2->q) ||
+-		 BN_cmp(dsa1->g, dsa2->g) ||
+-		 BN_cmp(dsa1->pub_key, dsa2->pub_key);
+-
++	{
++		const BIGNUM *p1 = NULL, *q1 = NULL, *g1 = NULL, *pub1 = NULL, *priv1 = NULL;
++		const BIGNUM *p2 = NULL, *q2 = NULL, *g2 = NULL, *pub2 = NULL, *priv2 = NULL;
++		DSA_get0_pqg(dsa1, &p1, &q1, &g1);
++		DSA_get0_key(dsa1, &pub1, &priv1);
++		DSA_get0_pqg(dsa2, &p2, &q2, &g2);
++		DSA_get0_key(dsa2, &pub2, &priv2);
++		status = BN_cmp(p1, p2) || BN_cmp(q1, q2) || BN_cmp(g1, g2) ||
++			 BN_cmp(pub1, pub2);
++		if (status == 0 && (priv1 != NULL || priv2 != NULL)) {
++			if (priv1 == NULL || priv2 == NULL || BN_cmp(priv1, priv2) != 0)
++				status = 1;
++		}
++	}
+ 	if (status != 0)
+ 		return (ISC_FALSE);
+-
+-	if (dsa1->priv_key != NULL || dsa2->priv_key != NULL) {
+-		if (dsa1->priv_key == NULL || dsa2->priv_key == NULL)
+-			return (ISC_FALSE);
+-		if (BN_cmp(dsa1->priv_key, dsa2->priv_key))
+-			return (ISC_FALSE);
+-	}
+ 	return (ISC_TRUE);
+ }
+ 
+@@ -339,7 +345,7 @@
+ 
+ 	UNUSED(n);
+ 
+-	u.dptr = cb->arg;
++	u.dptr = BN_GENCB_get_arg(cb);
+ 	if (u.fptr != NULL)
+ 		u.fptr(p);
+ 	return (1);
+@@ -352,7 +358,7 @@
+ 	unsigned char rand_array[ISC_SHA1_DIGESTLENGTH];
+ 	isc_result_t result;
+ #if OPENSSL_VERSION_NUMBER > 0x00908000L
+-	BN_GENCB cb;
++	BN_GENCB *cb = BN_GENCB_new();
+ 	union {
+ 		void *dptr;
+ 		void (*fptr)(int);
+@@ -375,15 +381,15 @@
+ 		return (dst__openssl_toresult(DST_R_OPENSSLFAILURE));
+ 
+ 	if (callback == NULL) {
+-		BN_GENCB_set_old(&cb, NULL, NULL);
++		BN_GENCB_set_old(cb, NULL, NULL);
+ 	} else {
+ 		u.fptr = callback;
+-		BN_GENCB_set(&cb, &progress_cb, u.dptr);
++		BN_GENCB_set(cb, &progress_cb, u.dptr);
+ 	}
+ 
+ 	if (!DSA_generate_parameters_ex(dsa, key->key_size, rand_array,
+ 					ISC_SHA1_DIGESTLENGTH,  NULL, NULL,
+-					&cb))
++					cb))
+ 	{
+ 		DSA_free(dsa);
+ 		return (dst__openssl_toresult2("DSA_generate_parameters_ex",
+@@ -403,7 +409,7 @@
+ 		return (dst__openssl_toresult2("DSA_generate_key",
+ 					       DST_R_OPENSSLFAILURE));
+ 	}
+-	dsa->flags &= ~DSA_FLAG_CACHE_MONT_P;
++	/* flags not exposed by LibreSSL; perf-only */
+ 
+ 	key->keydata.dsa = dsa;
+ 
+@@ -413,7 +419,7 @@
+ static isc_boolean_t
+ openssldsa_isprivate(const dst_key_t *key) {
+ 	DSA *dsa = key->keydata.dsa;
+-	return (ISC_TF(dsa != NULL && dsa->priv_key != NULL));
++	return (ISC_TF(dsa != NULL && DSA_get0_priv_key(dsa) != NULL));
+ }
+ 
+ static void
+@@ -437,7 +443,7 @@
+ 
+ 	isc_buffer_availableregion(data, &r);
+ 
+-	t = (BN_num_bytes(dsa->p) - 64) / 8;
++	t = (BN_num_bytes(DSA_get0_p(dsa)) - 64) / 8;
+ 	if (t > 8)
+ 		return (DST_R_INVALIDPUBLICKEY);
+ 	p_bytes = 64 + 8 * t;
+@@ -447,13 +453,13 @@
+ 		return (ISC_R_NOSPACE);
+ 
+ 	*r.base++ = t;
+-	BN_bn2bin_fixed(dsa->q, r.base, ISC_SHA1_DIGESTLENGTH);
++	BN_bn2bin_fixed(DSA_get0_q(dsa), r.base, ISC_SHA1_DIGESTLENGTH);
+ 	r.base += ISC_SHA1_DIGESTLENGTH;
+-	BN_bn2bin_fixed(dsa->p, r.base, key->key_size/8);
++	BN_bn2bin_fixed(DSA_get0_p(dsa), r.base, key->key_size/8);
+ 	r.base += p_bytes;
+-	BN_bn2bin_fixed(dsa->g, r.base, key->key_size/8);
++	BN_bn2bin_fixed(DSA_get0_g(dsa), r.base, key->key_size/8);
+ 	r.base += p_bytes;
+-	BN_bn2bin_fixed(dsa->pub_key, r.base, key->key_size/8);
++	BN_bn2bin_fixed(DSA_get0_pub_key(dsa), r.base, key->key_size/8);
+ 	r.base += p_bytes;
+ 
+ 	isc_buffer_add(data, dnslen);
+@@ -477,7 +483,7 @@
+ 	dsa = DSA_new();
+ 	if (dsa == NULL)
+ 		return (ISC_R_NOMEMORY);
+-	dsa->flags &= ~DSA_FLAG_CACHE_MONT_P;
++	/* flags not exposed by LibreSSL; perf-only */
+ 
+ 	t = (unsigned int) *r.base++;
+ 	if (t > 8) {
+@@ -491,16 +497,11 @@
+ 		return (DST_R_INVALIDPUBLICKEY);
+ 	}
+ 
+-	dsa->q = BN_bin2bn(r.base, ISC_SHA1_DIGESTLENGTH, NULL);
+-	r.base += ISC_SHA1_DIGESTLENGTH;
+-
+-	dsa->p = BN_bin2bn(r.base, p_bytes, NULL);
+-	r.base += p_bytes;
+-
+-	dsa->g = BN_bin2bn(r.base, p_bytes, NULL);
+-	r.base += p_bytes;
+-
+-	dsa->pub_key = BN_bin2bn(r.base, p_bytes, NULL);
++	DSA_set0_pqg(dsa, BN_bin2bn(r.base + ISC_SHA1_DIGESTLENGTH, p_bytes, NULL),
++		     BN_bin2bn(r.base, ISC_SHA1_DIGESTLENGTH, NULL),
++		     BN_bin2bn(r.base + ISC_SHA1_DIGESTLENGTH + p_bytes, p_bytes, NULL));
++	DSA_set0_key(dsa, BN_bin2bn(r.base + ISC_SHA1_DIGESTLENGTH + 2 * p_bytes, p_bytes, NULL), NULL);
++	r.base += ISC_SHA1_DIGESTLENGTH + 3 * p_bytes;
+ 	r.base += p_bytes;
+ 
+ 	key->key_size = p_bytes * 8;
+@@ -531,32 +532,32 @@
+ 	dsa = key->keydata.dsa;
+ 
+ 	priv.elements[cnt].tag = TAG_DSA_PRIME;
+-	priv.elements[cnt].length = BN_num_bytes(dsa->p);
+-	BN_bn2bin(dsa->p, bufs[cnt]);
++	priv.elements[cnt].length = BN_num_bytes(DSA_get0_p(dsa));
++	BN_bn2bin(DSA_get0_p(dsa), bufs[cnt]);
+ 	priv.elements[cnt].data = bufs[cnt];
+ 	cnt++;
+ 
+ 	priv.elements[cnt].tag = TAG_DSA_SUBPRIME;
+-	priv.elements[cnt].length = BN_num_bytes(dsa->q);
+-	BN_bn2bin(dsa->q, bufs[cnt]);
++	priv.elements[cnt].length = BN_num_bytes(DSA_get0_q(dsa));
++	BN_bn2bin(DSA_get0_q(dsa), bufs[cnt]);
+ 	priv.elements[cnt].data = bufs[cnt];
+ 	cnt++;
+ 
+ 	priv.elements[cnt].tag = TAG_DSA_BASE;
+-	priv.elements[cnt].length = BN_num_bytes(dsa->g);
+-	BN_bn2bin(dsa->g, bufs[cnt]);
++	priv.elements[cnt].length = BN_num_bytes(DSA_get0_g(dsa));
++	BN_bn2bin(DSA_get0_g(dsa), bufs[cnt]);
+ 	priv.elements[cnt].data = bufs[cnt];
+ 	cnt++;
+ 
+ 	priv.elements[cnt].tag = TAG_DSA_PRIVATE;
+-	priv.elements[cnt].length = BN_num_bytes(dsa->priv_key);
+-	BN_bn2bin(dsa->priv_key, bufs[cnt]);
++	priv.elements[cnt].length = BN_num_bytes(DSA_get0_priv_key(dsa));
++	BN_bn2bin(DSA_get0_priv_key(dsa), bufs[cnt]);
+ 	priv.elements[cnt].data = bufs[cnt];
+ 	cnt++;
+ 
+ 	priv.elements[cnt].tag = TAG_DSA_PUBLIC;
+-	priv.elements[cnt].length = BN_num_bytes(dsa->pub_key);
+-	BN_bn2bin(dsa->pub_key, bufs[cnt]);
++	priv.elements[cnt].length = BN_num_bytes(DSA_get0_pub_key(dsa));
++	BN_bn2bin(DSA_get0_pub_key(dsa), bufs[cnt]);
+ 	priv.elements[cnt].data = bufs[cnt];
+ 	cnt++;
+ 
+@@ -594,7 +595,7 @@
+ 	dsa = DSA_new();
+ 	if (dsa == NULL)
+ 		DST_RET(ISC_R_NOMEMORY);
+-	dsa->flags &= ~DSA_FLAG_CACHE_MONT_P;
++	/* flags not exposed by LibreSSL; perf-only */
+ 	key->keydata.dsa = dsa;
+ 
+ 	for (i = 0; i < priv.nelements; i++) {
+@@ -606,25 +607,25 @@
+ 
+ 		switch (priv.elements[i].tag) {
+ 			case TAG_DSA_PRIME:
+-				dsa->p = bn;
++				DSA_set0_pqg(dsa, bn, NULL, NULL);
+ 				break;
+ 			case TAG_DSA_SUBPRIME:
+-				dsa->q = bn;
++				DSA_set0_pqg(dsa, NULL, bn, NULL);
+ 				break;
+ 			case TAG_DSA_BASE:
+-				dsa->g = bn;
++				DSA_set0_pqg(dsa, NULL, NULL, bn);
+ 				break;
+ 			case TAG_DSA_PRIVATE:
+-				dsa->priv_key = bn;
++				DSA_set0_key(dsa, NULL, bn);
+ 				break;
+ 			case TAG_DSA_PUBLIC:
+-				dsa->pub_key = bn;
++				DSA_set0_key(dsa, bn, NULL);
+ 				break;
+ 		}
+ 	}
+ 	dst__privstruct_free(&priv, mctx);
+ 	memset(&priv, 0, sizeof(priv));
+-	key->key_size = BN_num_bits(dsa->p);
++	key->key_size = BN_num_bits(DSA_get0_p(dsa));
+ 	return (ISC_R_SUCCESS);
+ 
+  err:
+--- a/lib/dns/opensslecdsa_link.c
++++ b/lib/dns/opensslecdsa_link.c
+@@ -158,9 +158,13 @@
+ 		DST_RET(dst__openssl_toresult3(dctx->category,
+ 					       "ECDSA_do_sign",
+ 					       DST_R_SIGNFAILURE));
+-	BN_bn2bin_fixed(ecdsasig->r, r.base, siglen / 2);
+-	r.base += siglen / 2;
+-	BN_bn2bin_fixed(ecdsasig->s, r.base, siglen / 2);
++	{
++		const BIGNUM *sr = NULL, *ss = NULL;
++		ECDSA_SIG_get0(ecdsasig, &sr, &ss);
++		BN_bn2bin_fixed(sr, r.base, siglen / 2);
++		r.base += siglen / 2;
++		BN_bn2bin_fixed(ss, r.base, siglen / 2);
++	}
+ 	r.base += siglen / 2;
+ 	ECDSA_SIG_free(ecdsasig);
+ 	isc_buffer_add(sig, siglen);
+@@ -207,13 +211,9 @@
+ 	ecdsasig = ECDSA_SIG_new();
+ 	if (ecdsasig == NULL)
+ 		DST_RET (ISC_R_NOMEMORY);
+-	if (ecdsasig->r != NULL)
+-		BN_free(ecdsasig->r);
+-	ecdsasig->r = BN_bin2bn(cp, siglen / 2, NULL);
+-	cp += siglen / 2;
+-	if (ecdsasig->s != NULL)
+-		BN_free(ecdsasig->s);
+-	ecdsasig->s = BN_bin2bn(cp, siglen / 2, NULL);
++	ECDSA_SIG_set0(ecdsasig, BN_bin2bn(cp, siglen / 2, NULL),
++		       BN_bin2bn(cp + siglen / 2, siglen / 2, NULL));
++	cp += siglen;
+ 	/* cp += siglen / 2; */
+ 
+ 	status = ECDSA_do_verify(digest, dgstlen, ecdsasig, eckey);
+--- a/lib/dns/opensslrsa_link.c
++++ b/lib/dns/opensslrsa_link.c
+@@ -83,37 +83,19 @@
+ 	 */
+ 
+ #if 0
+-#if OPENSSL_VERSION_NUMBER < 0x0090601fL
+-#define SET_FLAGS(rsa) \
+-	do { \
+-	(rsa)->flags &= ~(RSA_FLAG_CACHE_PUBLIC | RSA_FLAG_CACHE_PRIVATE); \
+-	(rsa)->flags |= RSA_FLAG_BLINDING; \
+-	} while (0)
+-#else
+-#define SET_FLAGS(rsa) \
+-	do { \
+-		(rsa)->flags |= RSA_FLAG_BLINDING; \
+-	} while (0)
++#ifdef RSA_FLAG_BLINDING
++#define SET_FLAGS(rsa) RSA_set_flags((rsa), RSA_flags(rsa) | RSA_FLAG_BLINDING)
++#else
++#define SET_FLAGS(rsa) ((void)(rsa))
+ #endif
+ #endif
+ 
+-#if OPENSSL_VERSION_NUMBER < 0x0090601fL
+-#define SET_FLAGS(rsa) \
+-	do { \
+-	(rsa)->flags &= ~(RSA_FLAG_CACHE_PUBLIC | RSA_FLAG_CACHE_PRIVATE); \
+-	(rsa)->flags &= ~RSA_FLAG_BLINDING; \
+-	} while (0)
+-#elif defined(RSA_FLAG_NO_BLINDING)
+-#define SET_FLAGS(rsa) \
+-	do { \
+-		(rsa)->flags &= ~RSA_FLAG_BLINDING; \
+-		(rsa)->flags |= RSA_FLAG_NO_BLINDING; \
+-	} while (0)
+-#else
+-#define SET_FLAGS(rsa) \
+-	do { \
+-		(rsa)->flags &= ~RSA_FLAG_BLINDING; \
+-	} while (0)
++#if defined(RSA_FLAG_NO_BLINDING)
++#define SET_FLAGS(rsa) RSA_set_flags((rsa), (RSA_flags(rsa) & ~RSA_FLAG_BLINDING) | RSA_FLAG_NO_BLINDING)
++#elif defined(RSA_FLAG_BLINDING)
++#define SET_FLAGS(rsa) RSA_set_flags((rsa), RSA_flags(rsa) & ~RSA_FLAG_BLINDING)
++#else
++#define SET_FLAGS(rsa) ((void)(rsa))
+ #endif
+ 
+ #define DST_RET(a) {ret = a; goto err;}
+@@ -540,7 +522,7 @@
+ 	rsa = EVP_PKEY_get1_RSA(pkey);
+ 	if (rsa == NULL)
+ 		return (dst__openssl_toresult(DST_R_OPENSSLFAILURE));
+-	bits = BN_num_bits(rsa->e);
++	bits = BN_num_bits(RSA_get0_e(rsa));
+ 	RSA_free(rsa);
+ 	if (bits > maxbits && maxbits != 0)
+ 		return (DST_R_VERIFYFAILURE);
+@@ -557,7 +539,7 @@
+ 					       DST_R_VERIFYFAILURE));
+ 	}
+ #else
+-	if (BN_num_bits(rsa->e) > maxbits && maxbits != 0)
++	if (BN_num_bits(RSA_get0_e(rsa)) > maxbits && maxbits != 0)
+ 		return (DST_R_VERIFYFAILURE);
+ 
+ 	switch (dctx->key->key_alg) {
+@@ -710,17 +692,17 @@
+ 	else if (rsa1 == NULL || rsa2 == NULL)
+ 		return (ISC_FALSE);
+ 
+-	status = BN_cmp(rsa1->n, rsa2->n) ||
+-		 BN_cmp(rsa1->e, rsa2->e);
++	status = BN_cmp(RSA_get0_n(rsa1), RSA_get0_n(rsa2)) ||
++		 BN_cmp(RSA_get0_e(rsa1), RSA_get0_e(rsa2));
+ 
+ 	if (status != 0)
+ 		return (ISC_FALSE);
+ 
+ #if USE_EVP
+-	if ((rsa1->flags & RSA_FLAG_EXT_PKEY) != 0 ||
+-	    (rsa2->flags & RSA_FLAG_EXT_PKEY) != 0) {
+-		if ((rsa1->flags & RSA_FLAG_EXT_PKEY) == 0 ||
+-		    (rsa2->flags & RSA_FLAG_EXT_PKEY) == 0)
++	if (0 ||
++	    0) {
++		if (1 ||
++		    1)
+ 			return (ISC_FALSE);
+ 		/*
+ 		 * Can't compare private parameters, BTW does it make sense?
+@@ -729,16 +711,27 @@
+ 	}
+ #endif
+ 
+-	if (rsa1->d != NULL || rsa2->d != NULL) {
+-		if (rsa1->d == NULL || rsa2->d == NULL)
++	{
++		const BIGNUM *d1 = NULL, *d2 = NULL, *pp1 = NULL, *qq1 = NULL, *pp2 = NULL, *qq2 = NULL;
++		const BIGNUM *nn1 = NULL, *ee1 = NULL, *dd1 = NULL;
++		const BIGNUM *nn2 = NULL, *ee2 = NULL, *dd2 = NULL;
++		RSA_get0_key(rsa1, &nn1, &ee1, &dd1);
++		RSA_get0_key(rsa2, &nn2, &ee2, &dd2);
++		RSA_get0_factors(rsa1, &pp1, &qq1);
++		RSA_get0_factors(rsa2, &pp2, &qq2);
++		(void)nn1; (void)ee1; (void)nn2; (void)ee2;
++		d1 = dd1; d2 = dd2;
++	if (d1 != NULL || d2 != NULL) {
++		if (d1 == NULL || d2 == NULL)
+ 			return (ISC_FALSE);
+-		status = BN_cmp(rsa1->d, rsa2->d) ||
+-			 BN_cmp(rsa1->p, rsa2->p) ||
+-			 BN_cmp(rsa1->q, rsa2->q);
++		status = BN_cmp(d1, d2) ||
++			 BN_cmp(pp1, pp2) ||
++			 BN_cmp(qq1, qq2);
+ 
+ 		if (status != 0)
+ 			return (ISC_FALSE);
+ 	}
++	}
+ 	return (ISC_TRUE);
+ }
+ 
+@@ -752,7 +745,7 @@
+ 
+ 	UNUSED(n);
+ 
+-	u.dptr = cb->arg;
++	u.dptr = BN_GENCB_get_arg(cb);
+ 	if (u.fptr != NULL)
+ 		u.fptr(p);
+ 	return (1);
+@@ -763,7 +756,7 @@
+ opensslrsa_generate(dst_key_t *key, int exp, void (*callback)(int)) {
+ #if OPENSSL_VERSION_NUMBER > 0x00908000L
+ 	isc_result_t ret = DST_R_OPENSSLFAILURE;
+-	BN_GENCB cb;
++	BN_GENCB *cb = BN_GENCB_new();
+ 	union {
+ 		void *dptr;
+ 		void (*fptr)(int);
+@@ -794,13 +787,13 @@
+ 	}
+ 
+ 	if (callback == NULL) {
+-		BN_GENCB_set_old(&cb, NULL, NULL);
++		BN_GENCB_set_old(cb, NULL, NULL);
+ 	} else {
+ 		u.fptr = callback;
+-		BN_GENCB_set(&cb, &progress_cb, u.dptr);
++		BN_GENCB_set(cb, &progress_cb, u.dptr);
+ 	}
+ 
+-	if (RSA_generate_key_ex(rsa, key->key_size, e, &cb)) {
++	if (RSA_generate_key_ex(rsa, key->key_size, e, cb)) {
+ 		BN_free(e);
+ 		SET_FLAGS(rsa);
+ #if USE_EVP
+@@ -878,9 +871,9 @@
+ #else
+ 	RSA *rsa = key->keydata.rsa;
+ #endif
+-	if (rsa != NULL && (rsa->flags & RSA_FLAG_EXT_PKEY) != 0)
++	if (rsa != NULL && 0)
+ 		return (ISC_TRUE);
+-	return (ISC_TF(rsa != NULL && rsa->d != NULL));
++	return (ISC_TF(rsa != NULL && RSA_get0_d(rsa) != NULL));
+ }
+ 
+ static void
+@@ -925,8 +918,8 @@
+ 
+ 	isc_buffer_availableregion(data, &r);
+ 
+-	e_bytes = BN_num_bytes(rsa->e);
+-	mod_bytes = BN_num_bytes(rsa->n);
++	e_bytes = BN_num_bytes(RSA_get0_e(rsa));
++	mod_bytes = BN_num_bytes(RSA_get0_n(rsa));
+ 
+ 	if (e_bytes < 256) {	/*%< key exponent is <= 2040 bits */
+ 		if (r.length < 1)
+@@ -944,9 +937,9 @@
+ 	if (r.length < e_bytes + mod_bytes)
+ 		DST_RET(ISC_R_NOSPACE);
+ 
+-	BN_bn2bin(rsa->e, r.base);
++	BN_bn2bin(RSA_get0_e(rsa), r.base);
+ 	isc_region_consume(&r, e_bytes);
+-	BN_bn2bin(rsa->n, r.base);
++	BN_bn2bin(RSA_get0_n(rsa), r.base);
+ 
+ 	isc_buffer_add(data, e_bytes + mod_bytes);
+ 
+@@ -998,13 +991,12 @@
+ 		RSA_free(rsa);
+ 		return (DST_R_INVALIDPUBLICKEY);
+ 	}
+-	rsa->e = BN_bin2bn(r.base, e_bytes, NULL);
++	RSA_set0_key(rsa, BN_bin2bn(r.base + e_bytes, r.length - e_bytes, NULL),
++		     BN_bin2bn(r.base, e_bytes, NULL), NULL);
+ 	r.base += e_bytes;
+ 	r.length -= e_bytes;
+ 
+-	rsa->n = BN_bin2bn(r.base, r.length, NULL);
+-
+-	key->key_size = BN_num_bits(rsa->n);
++	key->key_size = BN_num_bits(RSA_get0_n(rsa));
+ 
+ 	isc_buffer_forward(data, r.length);
+ 
+@@ -1056,7 +1048,7 @@
+ 	}
+ 
+ 	for (i = 0; i < 8; i++) {
+-		bufs[i] = isc_mem_get(key->mctx, BN_num_bytes(rsa->n));
++		bufs[i] = isc_mem_get(key->mctx, BN_num_bytes(RSA_get0_n(rsa)));
+ 		if (bufs[i] == NULL) {
+ 			result = ISC_R_NOMEMORY;
+ 			goto fail;
+@@ -1066,61 +1058,61 @@
+ 	i = 0;
+ 
+ 	priv.elements[i].tag = TAG_RSA_MODULUS;
+-	priv.elements[i].length = BN_num_bytes(rsa->n);
+-	BN_bn2bin(rsa->n, bufs[i]);
++	priv.elements[i].length = BN_num_bytes(RSA_get0_n(rsa));
++	BN_bn2bin(RSA_get0_n(rsa), bufs[i]);
+ 	priv.elements[i].data = bufs[i];
+ 	i++;
+ 
+ 	priv.elements[i].tag = TAG_RSA_PUBLICEXPONENT;
+-	priv.elements[i].length = BN_num_bytes(rsa->e);
+-	BN_bn2bin(rsa->e, bufs[i]);
++	priv.elements[i].length = BN_num_bytes(RSA_get0_e(rsa));
++	BN_bn2bin(RSA_get0_e(rsa), bufs[i]);
+ 	priv.elements[i].data = bufs[i];
+ 	i++;
+ 
+-	if (rsa->d != NULL) {
++	if (RSA_get0_d(rsa) != NULL) {
+ 		priv.elements[i].tag = TAG_RSA_PRIVATEEXPONENT;
+-		priv.elements[i].length = BN_num_bytes(rsa->d);
+-		BN_bn2bin(rsa->d, bufs[i]);
++		priv.elements[i].length = BN_num_bytes(RSA_get0_d(rsa));
++		BN_bn2bin(RSA_get0_d(rsa), bufs[i]);
+ 		priv.elements[i].data = bufs[i];
+ 		i++;
+ 	}
+ 
+-	if (rsa->p != NULL) {
++	if (RSA_get0_p(rsa) != NULL) {
+ 		priv.elements[i].tag = TAG_RSA_PRIME1;
+-		priv.elements[i].length = BN_num_bytes(rsa->p);
+-		BN_bn2bin(rsa->p, bufs[i]);
++		priv.elements[i].length = BN_num_bytes(RSA_get0_p(rsa));
++		BN_bn2bin(RSA_get0_p(rsa), bufs[i]);
+ 		priv.elements[i].data = bufs[i];
+ 		i++;
+ 	}
+ 
+-	if (rsa->q != NULL) {
++	if (RSA_get0_q(rsa) != NULL) {
+ 		priv.elements[i].tag = TAG_RSA_PRIME2;
+-		priv.elements[i].length = BN_num_bytes(rsa->q);
+-		BN_bn2bin(rsa->q, bufs[i]);
++		priv.elements[i].length = BN_num_bytes(RSA_get0_q(rsa));
++		BN_bn2bin(RSA_get0_q(rsa), bufs[i]);
+ 		priv.elements[i].data = bufs[i];
+ 		i++;
+ 	}
+ 
+-	if (rsa->dmp1 != NULL) {
++	if (RSA_get0_dmp1(rsa) != NULL) {
+ 		priv.elements[i].tag = TAG_RSA_EXPONENT1;
+-		priv.elements[i].length = BN_num_bytes(rsa->dmp1);
+-		BN_bn2bin(rsa->dmp1, bufs[i]);
++		priv.elements[i].length = BN_num_bytes(RSA_get0_dmp1(rsa));
++		BN_bn2bin(RSA_get0_dmp1(rsa), bufs[i]);
+ 		priv.elements[i].data = bufs[i];
+ 		i++;
+ 	}
+ 
+-	if (rsa->dmq1 != NULL) {
++	if (RSA_get0_dmq1(rsa) != NULL) {
+ 		priv.elements[i].tag = TAG_RSA_EXPONENT2;
+-		priv.elements[i].length = BN_num_bytes(rsa->dmq1);
+-		BN_bn2bin(rsa->dmq1, bufs[i]);
++		priv.elements[i].length = BN_num_bytes(RSA_get0_dmq1(rsa));
++		BN_bn2bin(RSA_get0_dmq1(rsa), bufs[i]);
+ 		priv.elements[i].data = bufs[i];
+ 		i++;
+ 	}
+ 
+-	if (rsa->iqmp != NULL) {
++	if (RSA_get0_iqmp(rsa) != NULL) {
+ 		priv.elements[i].tag = TAG_RSA_COEFFICIENT;
+-		priv.elements[i].length = BN_num_bytes(rsa->iqmp);
+-		BN_bn2bin(rsa->iqmp, bufs[i]);
++		priv.elements[i].length = BN_num_bytes(RSA_get0_iqmp(rsa));
++		BN_bn2bin(RSA_get0_iqmp(rsa), bufs[i]);
+ 		priv.elements[i].data = bufs[i];
+ 		i++;
+ 	}
+@@ -1149,7 +1141,7 @@
+ 	for (i = 0; i < 8; i++) {
+ 		if (bufs[i] == NULL)
+ 			break;
+-		isc_mem_put(key->mctx, bufs[i], BN_num_bytes(rsa->n));
++		isc_mem_put(key->mctx, bufs[i], BN_num_bytes(RSA_get0_n(rsa)));
+ 	}
+ 	return (result);
+ }
+@@ -1160,22 +1152,29 @@
+ 	/* Public parameters should be the same but if they are not set
+ 	 * copy them from the public key. */
+ 	if (pub != NULL) {
+-		if (rsa->n != NULL) {
+-			if (BN_cmp(rsa->n, pub->n) != 0)
++		const BIGNUM *rn = NULL, *re = NULL, *pn = NULL, *pe = NULL;
++		BIGNUM *nn = NULL, *ee = NULL;
++		RSA_get0_key(rsa, &rn, &re, NULL);
++		RSA_get0_key(pub, &pn, &pe, NULL);
++		if (rn != NULL) {
++			if (BN_cmp(rn, pn) != 0)
+ 				return (DST_R_INVALIDPRIVATEKEY);
++			nn = BN_dup(rn);
+ 		} else {
+-			rsa->n = pub->n;
+-			pub->n = NULL;
++			nn = BN_dup(pn);
+ 		}
+-		if (rsa->e != NULL) {
+-			if (BN_cmp(rsa->e, pub->e) != 0)
++		if (re != NULL) {
++			if (BN_cmp(re, pe) != 0) {
++				BN_free(nn);
+ 				return (DST_R_INVALIDPRIVATEKEY);
++			}
++			ee = BN_dup(re);
+ 		} else {
+-			rsa->e = pub->e;
+-			pub->e = NULL;
++			ee = BN_dup(pe);
+ 		}
++		RSA_set0_key(rsa, nn, ee, NULL);
+ 	}
+-	if (rsa->n == NULL || rsa->e == NULL)
++	if (RSA_get0_n(rsa) == NULL || RSA_get0_e(rsa) == NULL)
+ 		return (DST_R_INVALIDPRIVATEKEY);
+ 	return (ISC_R_SUCCESS);
+ }
+@@ -1263,7 +1262,7 @@
+ 			DST_RET(dst__openssl_toresult(DST_R_OPENSSLFAILURE));
+ 		if (rsa_check(rsa, pubrsa) != ISC_R_SUCCESS)
+ 			DST_RET(DST_R_INVALIDPRIVATEKEY);
+-		if (BN_num_bits(rsa->e) > RSA_MAX_PUBEXP_BITS)
++		if (BN_num_bits(RSA_get0_e(rsa)) > RSA_MAX_PUBEXP_BITS)
+ 			DST_RET(ISC_R_RANGE);
+ 		if (pubrsa != NULL)
+ 			RSA_free(pubrsa);
+@@ -1299,6 +1298,8 @@
+ 	key->keydata.rsa = rsa;
+ #endif
+ 
++	{
++		BIGNUM *vn = NULL, *ve = NULL, *vd = NULL, *vp = NULL, *vq = NULL, *vdp = NULL, *vdm = NULL, *vqi = NULL;
+ 	for (i = 0; i < priv.nelements; i++) {
+ 		BIGNUM *bn;
+ 		switch (priv.elements[i].tag) {
+@@ -1315,39 +1316,43 @@
+ 
+ 		switch (priv.elements[i].tag) {
+ 			case TAG_RSA_MODULUS:
+-				rsa->n = bn;
++				vn = bn;
+ 				break;
+ 			case TAG_RSA_PUBLICEXPONENT:
+-				rsa->e = bn;
++				ve = bn;
+ 				break;
+ 			case TAG_RSA_PRIVATEEXPONENT:
+-				rsa->d = bn;
++				vd = bn;
+ 				break;
+ 			case TAG_RSA_PRIME1:
+-				rsa->p = bn;
++				vp = bn;
+ 				break;
+ 			case TAG_RSA_PRIME2:
+-				rsa->q = bn;
++				vq = bn;
+ 				break;
+ 			case TAG_RSA_EXPONENT1:
+-				rsa->dmp1 = bn;
++				vdp = bn;
+ 				break;
+ 			case TAG_RSA_EXPONENT2:
+-				rsa->dmq1 = bn;
++				vdm = bn;
+ 				break;
+ 			case TAG_RSA_COEFFICIENT:
+-				rsa->iqmp = bn;
++				vqi = bn;
+ 				break;
+ 		}
+ 	}
++	RSA_set0_key(rsa, vn, ve, vd);
++	RSA_set0_factors(rsa, vp, vq);
++	RSA_set0_crt_params(rsa, vdp, vdm, vqi);
++	}
+ 	dst__privstruct_free(&priv, mctx);
+ 	memset(&priv, 0, sizeof(priv));
+ 
+ 	if (rsa_check(rsa, pubrsa) != ISC_R_SUCCESS)
+ 		DST_RET(DST_R_INVALIDPRIVATEKEY);
+-	if (BN_num_bits(rsa->e) > RSA_MAX_PUBEXP_BITS)
++	if (BN_num_bits(RSA_get0_e(rsa)) > RSA_MAX_PUBEXP_BITS)
+ 		DST_RET(ISC_R_RANGE);
+-	key->key_size = BN_num_bits(rsa->n);
++	key->key_size = BN_num_bits(RSA_get0_n(rsa));
+ 	if (pubrsa != NULL)
+ 		RSA_free(pubrsa);
+ #if USE_EVP
+@@ -1420,7 +1425,7 @@
+ 		DST_RET(dst__openssl_toresult(DST_R_OPENSSLFAILURE));
+ 	if (rsa_check(rsa, pubrsa) != ISC_R_SUCCESS)
+ 		DST_RET(DST_R_INVALIDPRIVATEKEY);
+-	if (BN_num_bits(rsa->e) > RSA_MAX_PUBEXP_BITS)
++	if (BN_num_bits(RSA_get0_e(rsa)) > RSA_MAX_PUBEXP_BITS)
+ 		DST_RET(ISC_R_RANGE);
+ 	if (pubrsa != NULL)
+ 		RSA_free(pubrsa);
