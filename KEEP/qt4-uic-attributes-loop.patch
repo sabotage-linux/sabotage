@@ -1,0 +1,299 @@
+--- a/src/tools/uic/ui4.cpp
++++ b/src/tools/uic/ui4.cpp
+@@ -137,7 +137,7 @@
+ void DomUI::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("version")) {
+             setAttributeVersion(attribute.value().toString());
+@@ -928,7 +928,7 @@
+ void DomInclude::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("location")) {
+             setAttributeLocation(attribute.value().toString());
+@@ -1027,7 +1027,7 @@
+ void DomResources::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("name")) {
+             setAttributeName(attribute.value().toString());
+@@ -1135,7 +1135,7 @@
+ void DomResource::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("location")) {
+             setAttributeLocation(attribute.value().toString());
+@@ -1237,7 +1237,7 @@
+ void DomActionGroup::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("name")) {
+             setAttributeName(attribute.value().toString());
+@@ -1421,7 +1421,7 @@
+ void DomAction::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("name")) {
+             setAttributeName(attribute.value().toString());
+@@ -1560,7 +1560,7 @@
+ void DomActionRef::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("name")) {
+             setAttributeName(attribute.value().toString());
+@@ -1654,7 +1654,7 @@
+ void DomButtonGroup::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("name")) {
+             setAttributeName(attribute.value().toString());
+@@ -1978,7 +1978,7 @@
+ void DomImage::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("name")) {
+             setAttributeName(attribute.value().toString());
+@@ -2107,7 +2107,7 @@
+ void DomImageData::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("format")) {
+             setAttributeFormat(attribute.value().toString());
+@@ -2298,7 +2298,7 @@
+ void DomHeader::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("location")) {
+             setAttributeLocation(attribute.value().toString());
+@@ -2959,7 +2959,7 @@
+ void DomPropertyData::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("type")) {
+             setAttributeType(attribute.value().toString());
+@@ -3170,7 +3170,7 @@
+ void DomLayoutDefault::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("spacing")) {
+             setAttributeSpacing(attribute.value().toString().toInt());
+@@ -3267,7 +3267,7 @@
+ void DomLayoutFunction::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("spacing")) {
+             setAttributeSpacing(attribute.value().toString());
+@@ -3475,7 +3475,7 @@
+ void DomLayout::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("class")) {
+             setAttributeClass(attribute.value().toString());
+@@ -3711,7 +3711,7 @@
+ void DomLayoutItem::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("row")) {
+             setAttributeRow(attribute.value().toString().toInt());
+@@ -4140,7 +4140,7 @@
+ void DomItem::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("row")) {
+             setAttributeRow(attribute.value().toString().toInt());
+@@ -4337,7 +4337,7 @@
+ void DomWidget::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("class")) {
+             setAttributeClass(attribute.value().toString());
+@@ -4745,7 +4745,7 @@
+ void DomSpacer::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("name")) {
+             setAttributeName(attribute.value().toString());
+@@ -4861,7 +4861,7 @@
+ void DomColor::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("alpha")) {
+             setAttributeAlpha(attribute.value().toString().toInt());
+@@ -5022,7 +5022,7 @@
+ void DomGradientStop::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("position")) {
+             setAttributePosition(attribute.value().toString().toDouble());
+@@ -5194,7 +5194,7 @@
+ void DomGradient::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("startx")) {
+             setAttributeStartX(attribute.value().toString().toDouble());
+@@ -5424,7 +5424,7 @@
+ void DomBrush::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("brushstyle")) {
+             setAttributeBrushStyle(attribute.value().toString());
+@@ -5617,7 +5617,7 @@
+ void DomColorRole::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("role")) {
+             setAttributeRole(attribute.value().toString());
+@@ -6662,7 +6662,7 @@
+ void DomLocale::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("language")) {
+             setAttributeLanguage(attribute.value().toString());
+@@ -6767,7 +6767,7 @@
+ void DomSizePolicy::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("hsizetype")) {
+             setAttributeHSizeType(attribute.value().toString());
+@@ -7672,7 +7672,7 @@
+ void DomResourcePixmap::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("resource")) {
+             setAttributeResource(attribute.value().toString());
+@@ -7802,7 +7802,7 @@
+ void DomResourceIcon::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("theme")) {
+             setAttributeTheme(attribute.value().toString());
+@@ -8206,7 +8206,7 @@
+ void DomString::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("notr")) {
+             setAttributeNotr(attribute.value().toString());
+@@ -9026,7 +9026,7 @@
+ void DomProperty::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("name")) {
+             setAttributeName(attribute.value().toString());
+@@ -10443,7 +10443,7 @@
+ void DomConnectionHint::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("type")) {
+             setAttributeType(attribute.value().toString());
+@@ -10577,7 +10577,7 @@
+ void DomScript::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("source")) {
+             setAttributeSource(attribute.value().toString());
+@@ -11070,7 +11070,7 @@
+ void DomStringPropertySpecification::read(QXmlStreamReader &reader)
+ {
+ 
+-    foreach (const QXmlStreamAttribute &attribute, reader.attributes()) {
++    for (int _ai = 0; _ai < reader.attributes().size(); ++_ai) { const QXmlStreamAttribute &attribute = reader.attributes().at(_ai);
+         QStringRef name = attribute.name();
+         if (name == QLatin1String("name")) {
+             setAttributeName(attribute.value().toString());

@@ -1,0 +1,49 @@
+--- a/tools/linguist/linguist/messagemodel.cpp
++++ b/tools/linguist/linguist/messagemodel.cpp
+@@ -183,7 +183,7 @@
+         if (ContextItem *c = one->findContext(oc->context())) {
+             for (int j = 0; j < oc->messageCount(); ++j) {
+                 MessageItem *m = oc->messageItem(j);
+-                if (c->findMessage(m->text(), m->comment()) >= 0)
++                if (c->findMessage(m->text(), m->comment()) != NULL)
+                     ++inBoth;
+             }
+         }
+--- a/tools/linguist/shared/translator.cpp
++++ b/tools/linguist/shared/translator.cpp
+@@ -246,7 +246,7 @@
+     if (format != QLatin1String("auto"))
+         return format;
+ 
+-    foreach (const Translator::FileFormat &fmt, Translator::registeredFileFormats()) {
++    for (int _fi = 0; _fi < Translator::registeredFileFormats().size(); ++_fi) { const Translator::FileFormat &fmt = Translator::registeredFileFormats().at(_fi);
+         if (filename.endsWith(QLatin1Char('.') + fmt.extension, Qt::CaseInsensitive))
+             return fmt.extension;
+     }
+@@ -287,7 +287,7 @@
+ 
+     QString fmt = guessFormat(filename, format);
+ 
+-    foreach (const FileFormat &format, registeredFileFormats()) {
++    for (int _fi = 0; _fi < registeredFileFormats().size(); ++_fi) { const FileFormat &format = registeredFileFormats().at(_fi);
+         if (fmt == format.extension) {
+             if (format.loader)
+                 return (*format.loader)(*this, file, cd);
+@@ -332,7 +332,7 @@
+     QString fmt = guessFormat(filename, format);
+     cd.m_targetDir = QFileInfo(filename).absoluteDir();
+ 
+-    foreach (const FileFormat &format, registeredFileFormats()) {
++    for (int _fi = 0; _fi < registeredFileFormats().size(); ++_fi) { const FileFormat &format = registeredFileFormats().at(_fi);
+         if (fmt == format.extension) {
+             if (format.saver)
+                 return (*format.saver)(*this, file, cd);
+@@ -707,7 +707,7 @@
+ QString Translator::guessLanguageCodeFromFileName(const QString &filename)
+ {
+     QString str = filename;
+-    foreach (const FileFormat &format, registeredFileFormats()) {
++    for (int _fi = 0; _fi < registeredFileFormats().size(); ++_fi) { const FileFormat &format = registeredFileFormats().at(_fi);
+         if (str.endsWith(format.extension)) {
+             str = str.left(str.size() - format.extension.size() - 1);
+             break;

@@ -4,9 +4,10 @@ http://download.qt-project.org/archive/qt/4.8/4.8.7/qt-everywhere-opensource-src
 [vars]
 filesize=241075567
 sha512=f9f81a2e7205e1fd05c8d923dc73244f29aa33f951fa6b7c5c8193449328b37084796b9b71ad0c317e4e6fd00017c10ea5d67b1b2032551cde00548522218125
-pkgver=2
+pkgver=5
 
 [deps]
+alsa-lib
 libpng
 libmng
 libtiff
@@ -17,6 +18,17 @@ libxext
 sqlite
 
 [build]
+# NOTE: qt4 and qt5 both install headers to prefix/include.
+# relocate links per file, last relocated wins, so whichever
+# qt was relinked last owns /include/QtCore/qconfig.h etc.
+# qt5 was relinked last on purpose (more consumers). a qt4
+# rebuild therefore breaks qt5 header consumers and vice
+# versa. no new qt4 consumers are expected, so this stays
+# cosmetic: fix properly only if needed via -headerdir
+# lib/qt4/include at configure time, like qt5 plugins.
+patch -p1 < "$K"/qt4-libressl-opaque.patch
+patch -p1 < "$K"/qt4-uic-attributes-loop.patch
+patch -p1 < "$K"/qt4-linguist-findmessage.patch
 
 # TODO: add security patches, for example
 # http://qt.gitorious.org/qt/qt/commit/9a982779eabc4fafafe18dc9ad1b44fb2425563c
@@ -43,6 +55,14 @@ CXXFLAGS="-D_GNU_SOURCE -DMESA_EGL_NO_X11_HEADERS -fpermissive -std=gnu++98" \
   -release                 \
   -nomake examples         \
   -nomake demos            \
+  -no-nis \
+  -no-iconv \
+  -no-glib \
+  -no-icu \
+  -no-openvg \
+  -qt-sql-sqlite \
+  -no-sql-db2 -no-sql-ibase -no-sql-mysql -no-sql-oci -no-sql-odbc -no-sql-iodbc -no-sql-psql -no-sql-sqlite2 -no-sql-tds \
+  -openssl-linked \
   -no-qt3support $debugflags \
   -no-dbus \
   -no-cups \
@@ -60,6 +80,34 @@ CXXFLAGS="-D_GNU_SOURCE -DMESA_EGL_NO_X11_HEADERS -fpermissive -std=gnu++98" \
 
 make -j$MAKE_THREADS
 make INSTALL_ROOT="$butch_install_dir" install
+
+# the oldest qt shall not own the bare tool names. rename to
+# *4 like qt5/qt6 do, and point the qmake .prf tool lookup at
+# the new names or qmake builds would look for /bin/moc.
+inst="$butch_install_dir""$butch_prefix"
+for tool in moc qmake uic rcc lupdate lrelease lconvert ; do
+	[ -e "$inst/bin/$tool" ] && mv "$inst/bin/$tool" "$inst/bin/${tool}4"
+done
+sed -i \
+	-e 's|qtPrepareTool(QMAKE_MOC, moc)|qtPrepareTool(QMAKE_MOC, moc4)|' \
+	"$inst/mkspecs/features/moc.prf"
+sed -i \
+	-e 's|qtPrepareTool(QMAKE_RCC, rcc)|qtPrepareTool(QMAKE_RCC, rcc4)|' \
+	"$inst/mkspecs/features/resources.prf"
+sed -i \
+	-e 's|qtPrepareTool(QMAKE_UIC, uic)|qtPrepareTool(QMAKE_UIC, uic4)|' \
+	"$inst/mkspecs/features/uic.prf"
+
+# mkspecs sit at the prefix root (prefix=/) and relocate only
+# links bin/sbin/include/lib/libexec/share, so /mkspecs would
+# not exist relocated and qmake4 could not find its spec.
+# move under lib/ like qt5/qt6 and symlink the old location
+# in staging so INSTALL_ROOT layout stays findable; relocate
+# then links lib/qt4/mkspecs and consumers use that path.
+# python-qt4 passes QMAKESPEC explicitly, point it there.
+mkdir -p "$inst/lib/qt4"
+cp -a "$inst/mkspecs" "$inst/lib/qt4/mkspecs"
+ln -sfn ../lib/qt4/mkspecs "$inst/mkspecs"
 
 cat << EOF > /dev/null
 to debug qt4 strings, we need to paste the following into gdb
