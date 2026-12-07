@@ -1,10 +1,14 @@
 [mirrors]
-http://ftp.gnome.org/pub/gnome/sources/gtk+/3.24/gtk+-3.24.8.tar.xz
+https://download.gnome.org/sources/gtk+/3.24/gtk+-3.24.41.tar.xz
 
 [vars]
-filesize=22419364
-sha512=a988ca2e25f0f32e55b2931f16c72f9649ed98405579d217e8a5e7f0ac10bcd1969090c622c5d9eb7d75235813ff7ccb90e30e252afd71ba283c6172ee459fe5
-pkgver=3
+filesize=13188312
+sha512=aaf061d846fac592e71089feace302bdef1bb64bb2ad6ff30d51d90000da9084cad2fa5bf88cb75adcd789c911d94231ae60a2ca7cf97a2f5720687369a3da98
+pkgver=4
+
+[deps.host]
+muon
+samurai
 
 [deps]
 gdk-pixbuf
@@ -17,25 +21,38 @@ atk
 libxi
 
 [build]
-# gdbus-codegen is a program usually delivered by glib, but we patch it out
-# because it requires python to build, and we don't do dbus
-mkdir bin
-cat << EOF > bin/gdbus-codegen
+patch -p1 < "$K"/gtk3-x11-prefix.patch
+# dbus codegen is stubbed out below via PATH shim (no dbus in this tree,
+# atk-bridge-fake provides the accessibility bridge as no-ops).
+mkdir -p .hostbin
+printf '#!/bin/sh\nexit 0\n' > .hostbin/msginit
+chmod +x .hostbin/msginit
+cat << EOF > .hostbin/gdbus-codegen
 #!/bin/sh
-touch gtkdbusgenerated.h
-touch gtkdbusgenerated.c
-#cp gtkdbusinterfaces.xml foo.xml
-#exit 1
+outdir=
+prev=
+for a in "$@"; do
+  if [ "$prev" = "--output-dir" ]; then outdir="$a"; fi
+  prev="$a"
+done
+for d in "$outdir" . gtk; do
+  [ -n "$d" ] || continue
+  mkdir -p "$d" 2>/dev/null
+  touch "$d/gtkdbusgenerated.h" "$d/gtkdbusgenerated.c" 2>/dev/null
+done
+touch gtkdbusgenerated.h gtkdbusgenerated.c
 EOF
-chmod +x bin/gdbus-codegen
-# patch out crap relying on dbus
+chmod +x .hostbin/gdbus-codegen
+
+# gtkmountoperation needs dbus; keep the old sabotage stub (same shim
+# the autotools recipe used) so the symbol exists without dbus.
 cat << EOF > gtk/gtkmountoperation.c
 #define GMountOperation void
 #define GtkMountOperation void
 #define GtkWindow void
 #define GdkScreen void
 #define gboolean int
-#define GType unsigned long /* size_t */
+#define GType unsigned long
 #define P __attribute__ ((visibility ("default")))
 extern GType g_mount_operation_get_type();
 P GType gtk_mount_operation_get_type() { return g_mount_operation_get_type(); }
@@ -46,18 +63,33 @@ P GtkWindow *gtk_mount_operation_get_parent (GtkMountOperation *op) { return 0; 
 P void gtk_mount_operation_set_screen (GtkMountOperation *op, GdkScreen *screen){}
 P GdkScreen *gtk_mount_operation_get_screen (GtkMountOperation *op){ return 0; }
 EOF
-for i in tests testsuite docs examples docs/reference docs/tools docs/reference/gtk docs/reference/libgail-util ; do
-printf "all:\n\ttrue\n\ninstall:\n\ttrue\n\n" > $i/Makefile.in
-done
-[ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine) \
-  --with-sysroot=$butch_root_dir"
 
-CPPFLAGS="-D_GNU_SOURCE" CFLAGS="$optcflags" CXXFLAGS="$optcflags" \
-LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
-  ./configure -C --prefix="$butch_prefix" --disable-nls $xconfflags
+sed -i "s/value: 'false'/value: false/g; s/value: 'true'/value: true/g" meson_options.txt
+mkdir build
+export PATH="$PWD/.hostbin:$PATH"
+CFLAGS="-D_GNU_SOURCE $optcflags" CXXFLAGS="$optcflags" LDFLAGS="$optldflags" \
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D default_library=shared \
+  -D x11_backend=true \
+  -D wayland_backend=false \
+  -D broadway_backend=false \
+  -D win32_backend=false \
+  -D quartz_backend=false \
+  -D cloudproviders=false \
+  -D profiler=false \
+  -D tracker3=false \
+  -D colord=no \
+  -D gtk_doc=false \
+  -D man=false \
+  -D introspection=false \
+  -D demos=false \
+  -D examples=false \
+  -D tests=false \
+  -D installed_tests=false \
+  -D print_backends=file \
+  build
 
-[ -n "$CROSS_COMPILE" ] && "$K"/libtool.cross.gen --sysroot="$butch_root_dir"
-
-PATH="$PWD/bin:$PATH" make V=1 -j$MAKE_THREADS
-make DESTDIR="$butch_install_dir" install
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install

@@ -1,0 +1,27 @@
+--- a/gtk/meson.build
++++ b/gtk/meson.build
+@@ -851,7 +851,7 @@
+ ]
+ 
+ if x11_enabled
+-  x11_data_prefix = dependency('x11').get_variable(pkgconfig: 'prefix')
++  x11_data_prefix = dependency('x11').get_variable(pkgconfig: 'prefix', default_value: '/')
+ 
+   gtk_cargs += [ '-DX11_DATA_PREFIX="@0@"'.format(x11_data_prefix), ]
+   gtk_sources += gtk_use_x11_sources
+--- a/gtk/meson.build
++++ b/gtk/meson.build
+@@ -753,9 +753,10 @@
+ 
+ gtk_stub_sources = files('gtkmountoperation-stub.c')
+ 
+-gtk_dbus_src = gnome.gdbus_codegen('gtkdbusgenerated', 'gtkdbusinterfaces.xml',
+-                                   interface_prefix: 'org.Gtk.',
+-                                   namespace: '_Gtk')
++gtk_dbus_src = custom_target('gtkdbusgenerated',
++                             input: 'gtkdbusinterfaces.xml',
++                             output: ['gtkdbusgenerated.h', 'gtkdbusgenerated.c'],
++                             command: ['touch', '@OUTPUT0@', '@OUTPUT1@'])
+ 
+ gtkmarshalers = gnome.genmarshal('gtkmarshalers',
+                                  sources: 'gtkmarshalers.list',
