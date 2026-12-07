@@ -1,0 +1,32 @@
+--- a/src/acl/ConnMark.cc
++++ b/src/acl/ConnMark.cc
+@@ -16,6 +16,8 @@
+ #include "http/Stream.h"
+ #include "sbuf/Stream.h"
+ 
++#include <limits>
++
+ bool
+ Acl::ConnMark::empty() const
+ {
+--- a/src/ip/QosConfig.cc
++++ b/src/ip/QosConfig.cc
+@@ -21,6 +21,7 @@
+ #include "Parsing.h"
+ 
+ #include <cerrno>
++#include <limits>
+ 
+ CBDATA_CLASS_INIT(acl_tos);
+ 
+--- a/src/security/ServerOptions.cc
++++ b/src/security/ServerOptions.cc
+@@ -15,6 +15,8 @@
+ #include "security/ServerOptions.h"
+ #include "security/Session.h"
+ #include "SquidConfig.h"
++
++#include <limits>
+ #if USE_OPENSSL
+ #include "compat/openssl.h"
+ #include "ssl/support.h"

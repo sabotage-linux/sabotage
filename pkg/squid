@@ -15,7 +15,7 @@ libstdc++
 perl
 
 [build]
-#patch -p1 < "$K"/some.patch
+patch -p1 < "$K"/squid-limits.patch
 
 [ -n "$CROSS_COMPILE" ] && \
   xconfflags="--host=$($CC -dumpmachine) \
