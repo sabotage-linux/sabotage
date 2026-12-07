@@ -8,6 +8,7 @@ pkgver=16
 desc='game-focused library to access input and output devices on various platforms'
 
 [deps]
+kernel-headers
 libx11
 libxext
 
