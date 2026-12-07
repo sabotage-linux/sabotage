@@ -1,6 +1,6 @@
 --- a/src/acl/ConnMark.cc
 +++ b/src/acl/ConnMark.cc
-@@ -16,6 +16,8 @@
+@@ -17,6 +17,8 @@
  #include "http/Stream.h"
  #include "sbuf/Stream.h"
  
@@ -9,24 +9,25 @@
  bool
  Acl::ConnMark::empty() const
  {
---- a/src/ip/QosConfig.cc
-+++ b/src/ip/QosConfig.cc
-@@ -21,6 +21,7 @@
- #include "Parsing.h"
+--- a/src/cf_gen.cc
++++ b/src/cf_gen.cc
+@@ -265,7 +265,8 @@
+                         exit(EXIT_FAILURE);
+                     }
  
- #include <cerrno>
-+#include <limits>
+-                    auto &newEntry = entries.emplace_back(name);
++                    entries.emplace_back(name);
++                    auto &newEntry = entries.back();
  
- CBDATA_CLASS_INIT(acl_tos);
- 
---- a/src/security/ServerOptions.cc
-+++ b/src/security/ServerOptions.cc
-@@ -15,6 +15,8 @@
- #include "security/ServerOptions.h"
- #include "security/Session.h"
- #include "SquidConfig.h"
-+
-+#include <limits>
- #if USE_OPENSSL
- #include "compat/openssl.h"
- #include "ssl/support.h"
+                     while ((aliasname = strtok(nullptr, WS)) != nullptr)
+                         newEntry.alias.push_front(aliasname);
+@@ -274,7 +275,8 @@
+                 } else if (!strcmp(buff, "EOF")) {
+                     state = sEXIT;
+                 } else if (!strcmp(buff, "COMMENT_START")) {
+-                    auto &newEntry = entries.emplace_back("comment");
++                    entries.emplace_back("comment");
++                    auto &newEntry = entries.back();
+                     newEntry.loc = "none";
+                     state = sDOC;
+                 } else {

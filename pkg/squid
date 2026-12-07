@@ -1,10 +1,10 @@
 [mirrors]
-http://www.squid-cache.org/Versions/v4/squid-4.12.tar.gz
+http://www.squid-cache.org/Versions/v4/squid-6.12.tar.xz
 
 [vars]
-filesize=5263610
-sha512=590335ee1400169804cb77cb0523c366ff25ac286a9fcc8e8d126050d53e575b5930aed1165965733cac0f94e5d8aad80e95d74b4e173a0971eeaffda2e9a024
-pkgver=4
+filesize=2548220
+sha512=7ab61f19416426fb8284de7bddc1ea9a5a7b3148fc54c018a243071ba5854610ef38a248f6a22634a2acb7d3ea408b582af1f48818dfe698ade0b7b8c00fd183
+pkgver=5
 desc="HTTP proxy and cache"
 
 [deps]
