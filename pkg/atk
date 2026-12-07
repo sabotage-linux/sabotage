@@ -1,32 +1,33 @@
 [mirrors]
-http://download.gnome.org/sources/atk/2.24/atk-2.24.0.tar.xz
-http://ftp.acc.umu.se/pub/GNOME/sources/atk/2.24/atk-2.24.0.tar.xz
+https://download.gnome.org/sources/atk/2.38/atk-2.38.0.tar.xz
 
 [vars]
-filesize=748972
-sha512=3ae0a4d5f28d5619d465135c685161f690732053bcb70a47669c951fbf389b5d2ccc5c7c73d4ee8c5a3b2df14e2f5b082e812a215f10a79b27b412d077f5e962
-pkgver=2
+filesize=303952
+sha512=dffd0a0814a9183027c38a985d86cb6544858e9e7d655843e153440467957d6bc1abd9c9479a57078aea018053410438a30a9befb7414dc79020b223cd2c774b
+pkgver=3
 desc="gnome accessibility toolkit"
+
+[deps.host]
+muon
+samurai
+perl
 
 [deps]
 glib
 
-[deps.host]
-perl
-
 [build]
-printf "all:\n\ttrue\n\ninstall:\n\ttrue\n\n" > tests/Makefile.in
-[ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine) --with-sysroot=$butch_root_dir"
+mkdir -p .hostbin
+printf '#!/bin/sh\nexit 0\n' > .hostbin/msginit
+chmod +x .hostbin/msginit
+export PATH="$PWD/.hostbin:$PATH"
+mkdir build
 CFLAGS="$optcflags -D_GNU_SOURCE" LDFLAGS="$optldflags" \
-./configure -C --prefix="$butch_prefix" $xconfflags \
-  --disable-glibtest --disable-silent-rules --enable-gtk-doc-html=no \
-  --enable-introspection=no
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D introspection=false \
+  -D docs=false \
+  build
 
-for i in po ; do
-        printf 'all:\n\ttrue\ninstall:\n\ttrue\nclean:\n\ttrue\n' > "$i"/Makefile
-done
-
-make -j$MAKE_THREADS
-make DESTDIR="$butch_install_dir" install
-
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
