@@ -33,6 +33,7 @@ patch -p1 < "$K"/python-xcompile.patch
 patch -p1 < "$K"/python-includedirs.patch
 patch -p1 < "$K"/python-UTF-8.patch
 patch -p1 < "$K"/python-sysconfig-prefix.patch
+patch -p1 < "$K"/python-libressl4.patch
 # if PYTHON_SMALL_AND_SLOW is set, we disable automatic creation of .pyc and
 # .pyo bytecode files. the result is small delay on startup (up to 2.5x slower)
 # but substantial savings in disk space (31 vs 22 MB on x86_64)).
