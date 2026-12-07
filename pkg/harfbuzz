@@ -1,29 +1,30 @@
 [mirrors]
-http://www.freedesktop.org/software/harfbuzz/release/harfbuzz-2.3.0.tar.bz2
+https://github.com/harfbuzz/harfbuzz/releases/download/10.1.0/harfbuzz-10.1.0.tar.xz
 
 [vars]
-filesize=17909479
-sha512=830c5b96384554fb6d2502713e9b2eff384dbe6aa3feb08830226944bcb07c8fb55237f389e1e6416d0942e3efba8b1ed54a49ff8c4762fec230f2404095e85a
-pkgver=16
+filesize=17922136
+sha512=14b0e8fd417af9c78f36e532e3737c163902b85837be1028a8fd569508639b87afeb56f70a2313ba2f0f6d4b72bb6cee0bf50fb333dfc503c713e4d9cd86e9c3
+pkgver=17
 desc='library for text shaping (unicode -> glyph indices and positions)'
+
+[deps.host]
+muon
+samurai
 
 [deps]
 glib
 freetype
 
 [build]
-#patch -p1 < "$K"/some.patch
+mkdir build
+CFLAGS="$optcflags" LDFLAGS="$optldflags" \
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D icu=disabled \
+  -D glib=enabled \
+  -D freetype=enabled \
+  build
 
-[ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine) \
-  --with-sysroot=$butch_root_dir"
-
-CPPFLAGS="-D_GNU_SOURCE" CFLAGS="$optcflags" CXXFLAGS="$optcflags" \
-LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
-  ./configure -C --prefix="$butch_prefix" --disable-nls $xconfflags \
-  --with-icu=no
-
-#[ -n "$CROSS_COMPILE" ] && "$K"/libtool.cross.gen --sysroot="$butch_root_dir"
-
-make V=1 -j$MAKE_THREADS
-make DESTDIR="$butch_install_dir" install
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
