@@ -10,6 +10,7 @@ pkgver=4
 desc='library for capturing network and other packets'
 
 [deps]
+kernel-headers
 libnl-tiny
 libc
 
