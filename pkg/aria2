@@ -1,10 +1,10 @@
 [mirrors]
-https://github.com/aria2/aria2/releases/download/release-1.34.0/aria2-1.34.0.tar.xz
+https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0.tar.xz
 
 [vars]
-filesize=1525908
-sha512=80bc43e242c06acc95030021cb347b4ec230729f3d7e512ca1932941b34ef95c312a34007a226869e5d720839a400e66cdb072ccab5d42228d8cf3d828723dcc
-pkgver=2
+filesize=1705256
+sha512=df3b8b4de8fa8d78f203ea00c059e43585e18a229009f202e42e6a9e59db67d09df0dbba8a016e99ed73c82f59e4f8b26f86c2288afdbb96a6807cbe2c56e6b3
+pkgver=3
 desc="bloated C++-11 download utility. supports torrents/magnet."
 uchkurl=https://github.com/aria2/aria2/releases
 
