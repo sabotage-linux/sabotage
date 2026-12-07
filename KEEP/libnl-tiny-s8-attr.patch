@@ -1,0 +1,46 @@
+--- a/include/netlink/attr.h
++++ b/include/netlink/attr.h
+@@ -37,7 +37,8 @@
+   */
+ enum {
+ 	NLA_UNSPEC,	/**< Unspecified type, binary data chunk */
+-	NLA_U8,		/**< 8 bit integer */
++	NLA_U8,		/**< 8 bit unsigned integer */
++	NLA_S8,		/**< 8 bit signed integer */
+ 	NLA_U16,	/**< 16 bit integer */
+ 	NLA_U32,	/**< 32 bit integer */
+ 	NLA_U64,	/**< 64 bit integer */
+@@ -262,6 +263,11 @@
+ 	return nla_put(msg, attrtype, sizeof(uint8_t), &value);
+ }
+ 
++static inline int nla_put_s8(struct nl_msg *msg, int attrtype, int8_t value)
++{
++	return nla_put(msg, attrtype, sizeof(int8_t), &value);
++}
++
+ /**
+  * Return value of 8 bit integer attribute.
+  * @arg nla		8 bit integer attribute
+@@ -273,6 +279,11 @@
+ 	return *(uint8_t *) nla_data(nla);
+ }
+ 
++static inline int8_t nla_get_s8(struct nlattr *nla)
++{
++	return *(int8_t *) nla_data(nla);
++}
++
+ /**
+  * Add 16 bit integer attribute to netlink message.
+  * @arg msg		Netlink message.
+--- a/attr.c
++++ b/attr.c
+@@ -431,6 +431,7 @@
+ 
+ static uint16_t nla_attr_minlen[NLA_TYPE_MAX+1] = {
+ 	[NLA_U8]	= sizeof(uint8_t),
++	[NLA_S8]	= sizeof(int8_t),
+ 	[NLA_U16]	= sizeof(uint16_t),
+ 	[NLA_U32]	= sizeof(uint32_t),
+ 	[NLA_U64]	= sizeof(uint64_t),
