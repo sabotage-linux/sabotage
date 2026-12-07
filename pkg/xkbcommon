@@ -1,28 +1,33 @@
 [mirrors]
-http://xkbcommon.org/download/libxkbcommon-0.7.1.tar.xz
+https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.13.3.tar.gz
 
 [vars]
-filesize=622384
-sha512=9f209214d5d7f9334cabb2cd7e0d9b9b0392c1fae06b60e92a03398875399fe48754b543389f78b8b06dd28a86dfd440720e534bae309ca8ef882eb874dce4e1
-pkgver=1
+filesize=1257016
+sha512=e7b17bf1ad7d1ad89df8dc29266c880ea4ae2aa129210c841a137827134547e2cea7034435bfcd8334f102c8042293928a191e91944e0327665b8388bc9556bd
+pkgver=2
+tarball=libxkbcommon-1.13.3.tar.gz
+tardir=libxkbcommon-xkbcommon-1.13.3
+desc='keyboard common library, qt5/qt6 xcb input'
 
 [deps]
 libxcb
-util-macros
+wayland
 
 [deps.host]
 bison
+pkg-config
+samurai
+muon
 
 [build]
-[ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine) \
-  --with-sysroot=$butch_root_dir"
+mkdir build
+CFLAGS="$optcflags" LDFLAGS="$optldflags" \
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D enable-wayland=false \
+  -D enable-x11=true \
+  build
 
-CPPFLAGS="-D_GNU_SOURCE" CFLAGS="$optcflags" CXXFLAGS="$optcflags" \
-LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
-  ./configure -C --prefix="$butch_prefix" --disable-nls $xconfflags
-
-#[ -n "$CROSS_COMPILE" ] && "$K"/libtool.cross.gen --sysroot="$butch_root_dir"
-
-make V=1 -j$MAKE_THREADS
-make DESTDIR="$butch_install_dir" install
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
