@@ -9,5 +9,6 @@ sha512=db86739b3967aab195f6b1fa03121317632579778497f6914e85f292e20fef5f9466f2a5a
 desc="dummy atk-bridge to be able to build gtk+3 without hard dbus deps"
 
 [build]
+sed -i 's/^Version:.*/Version: 2.38.0/' atk-bridge-2.0.pc
 make prefix="$butch_prefix" DESTDIR="$butch_install_dir" install
 
