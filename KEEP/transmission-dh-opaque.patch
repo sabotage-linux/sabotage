@@ -1,0 +1,46 @@
+--- a/libtransmission/crypto.c
++++ b/libtransmission/crypto.c
+@@ -97,21 +97,22 @@
+     {
+         int len, offset;
+         DH * dh = DH_new( );
++        BIGNUM * priv_key = BN_new( );
+ 
+-        dh->p = BN_bin2bn( dh_P, sizeof( dh_P ), NULL );
+-        if( dh->p == NULL )
++        DH_set0_pqg( dh, BN_bin2bn( dh_P, sizeof( dh_P ), NULL ), NULL,
++                          BN_bin2bn( dh_G, sizeof( dh_G ), NULL ) );
++        if( DH_get0_p( dh ) == NULL )
+             logErrorFromSSL( );
+ 
+-        dh->g = BN_bin2bn( dh_G, sizeof( dh_G ), NULL );
+-        if( dh->g == NULL )
++        if( DH_get0_g( dh ) == NULL )
+             logErrorFromSSL( );
+ 
+         /* private DH value: strong random BN of DH_PRIVKEY_LEN*8 bits */
+-        dh->priv_key = BN_new( );
+         do {
+-            if( BN_rand( dh->priv_key, DH_PRIVKEY_LEN * 8, -1, 0 ) != 1 )
++            if( BN_rand( priv_key, DH_PRIVKEY_LEN * 8, -1, 0 ) != 1 )
+                 logErrorFromSSL( );
+-        } while ( BN_num_bits( dh->priv_key ) < DH_PRIVKEY_LEN_MIN * 8 );
++        } while ( BN_num_bits( priv_key ) < DH_PRIVKEY_LEN_MIN * 8 );
++        DH_set0_key( dh, NULL, priv_key );
+ 
+         if( !DH_generate_key( dh ) )
+             logErrorFromSSL( );
+@@ -119,11 +120,11 @@
+         /* DH can generate key sizes that are smaller than the size of
+            P with exponentially decreasing probability, in which case
+            the msb's of myPublicKey need to be zeroed appropriately. */
+-        len = BN_num_bytes( dh->pub_key );
++        len = BN_num_bytes( DH_get0_pub_key( dh ) );
+         offset = KEY_LEN - len;
+         assert( len <= KEY_LEN );
+         memset( crypto->myPublicKey, 0, offset );
+-        BN_bn2bin( dh->pub_key, crypto->myPublicKey + offset );
++        BN_bn2bin( DH_get0_pub_key( dh ), crypto->myPublicKey + offset );
+ 
+         crypto->dh = dh;
+     }
