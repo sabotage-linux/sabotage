@@ -1,0 +1,19 @@
+[mirrors]
+https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.45/pcre2-10.45.tar.bz2
+
+[vars]
+filesize=2072403
+sha512=4c1f0cf793624516d7eeb15745d6c07c9f678dd2c2b349062c6b614e88bf42262972d133576e85140dee2a882984aaf2d688953fc9c69ec7105b2daaeae89845
+pkgver=1
+desc='perl compatible regular expression library (glib dep)'
+
+[deps]
+
+[build]
+CFLAGS="$optcflags" LDFLAGS="$optldflags" \
+./configure -C --prefix="$butch_prefix" \
+  --enable-pcre2-8 --enable-pcre2-16 --enable-pcre2-32 \
+  --enable-jit --disable-nls
+
+make -j$MAKE_THREADS
+make DESTDIR="$butch_install_dir" install
