@@ -1,12 +1,16 @@
 [mirrors]
-https://download.gnome.org/sources/pango/1.42/pango-1.42.4.tar.xz
+https://download.gnome.org/sources/pango/1.56/pango-1.56.4.tar.xz
 http://ftp.acc.umu.se/pub/GNOME/sources/pango/1.42/pango-1.42.4.tar.xz
 
 [vars]
-filesize=833876
-sha512=993e97f647eba0c5ed90bcfcb8228bf67fa3f20b1f4331e4e40a30788d7c3ac55eee1209471bf21df125cb8fc6121acc8062a9da2f8a7d6cbe8e9ad13a9320dc
-pkgver=3
+filesize=1883988
+sha512=19471618a66b68e19786c458387f2bc8027ecbda5aaf29efcc025a99b3a74402765c6c4c6ea2997d8f1219ef7f1bea817e6ca55e494dff24780f5d3f2a6242a2
+pkgver=4
 uchkurl=https://github.com/GNOME/pango/releases
+
+[deps.host]
+muon
+samurai
 
 [deps]
 glib
@@ -19,22 +23,20 @@ harfbuzz
 fribidi
 
 [build]
-touch pango/s-enum-types-h
-touch pango/s-enum-types-c
 
-printf "all:\n\ttrue\n\ninstall:\n\ttrue\n\n" > tests/Makefile.in
+mkdir build
+CFLAGS="$optcflags -D_GNU_SOURCE" CXXFLAGS="$optcflags" LDFLAGS="$optldflags" \
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D introspection=disabled \
+  -D build-testsuite=false \
+  -D documentation=false \
+  -D man-pages=false \
+  -D fontconfig=enabled \
+  -D freetype=enabled \
+  -D xft=enabled \
+  build
 
-[ -n "$CROSS_COMPILE" ] && {
-  xconfflags="--host=$($CC -dumpmachine) --with-sysroot=$butch_root_dir"
-  sed -i 's/cross_compiling=maybe/cross_compiling=yes/' configure
-}
-CFLAGS="$optcflags -D_GNU_SOURCE" \
-LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
-CXXFLAGS="$optcflags" \
-./configure -C --prefix="$butch_prefix" $xconfflags \
-  --enable-introspection=no FREETYPE_LIBS=-lfreetype
-
-[ -n "$CROSS_COMPILE" ] && "$K"/libtool.cross.gen --sysroot="$butch_root_dir"
-
-make -j$MAKE_THREADS V=1
-make DESTDIR="$butch_install_dir" install
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
