@@ -1,10 +1,10 @@
 [mirrors]
-https://nginx.org/download/nginx-1.25.0.tar.gz
+https://nginx.org/download/nginx-1.28.2.tar.gz
 
 [vars]
-filesize=1217579
-sha512=828b83deacd9a250b36d894a126f070a9e48c0f057c931d8d5dbe80d3fe548eb3ab93fef2b6add564c2f567813f60c225d470292a6b5446dcb79eecc491ff2d8
-pkgver=5
+filesize=1282351
+sha512=914aeaa816e1bb30d346015c7ac4998461fb4fca37df7a7b565b6e5583f21872b28ba41353f2caf620cf9fae71c6890fafb76b57cc4c79e8c949b221da204476
+pkgver=6
 service=nginx
 serviceflags="--down --log"
 
