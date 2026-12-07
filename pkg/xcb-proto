@@ -1,10 +1,10 @@
 [mirrors]
-http://xcb.freedesktop.org/dist/xcb-proto-1.11.tar.bz2
+https://xcb.freedesktop.org/dist/xcb-proto-1.17.0.tar.xz
 
 [vars]
-filesize=139213
-sha512=13c228d974f99e2f17a7352629b85c76674e395567474997015941780df123f9c809a76935242aaf31b7836b0478bd557e3cc9161dd4880b4fb8eb576216dbc1
-pkgver=3
+filesize=151748
+sha512=34c3795e5a48a66d89b72ee1777fb0bede489d5ec07018e6c9ef3c13bdd60b0358fc2c04a1f0ed0acb5b681aeeb92033db579036e4f5edd967fe56714c03acdf
+pkgver=4
 
 [deps.host]
 python
@@ -22,3 +22,7 @@ LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
 
 make V=1 -j$MAKE_THREADS
 make DESTDIR="$butch_install_dir" install
+dest="$butch_install_dir""$butch_prefix"
+mkdir -p "$dest"/lib/pkgconfig
+mv "$dest"/share/pkgconfig/* "$dest"/lib/pkgconfig/
+rm -rf "$dest"/share/pkgconfig
