@@ -1,0 +1,112 @@
+--- a/src/common/server.c
++++ b/src/common/server.c
+@@ -571,9 +571,9 @@
+ 	char buf[512];
+ 
+ 
+-	X509_NAME_oneline (X509_get_subject_name (ctx->current_cert), subject,
++	X509_NAME_oneline (X509_get_subject_name (X509_STORE_CTX_get_current_cert (ctx)), subject,
+ 							 sizeof (subject));
+-	X509_NAME_oneline (X509_get_issuer_name (ctx->current_cert), issuer,
++	X509_NAME_oneline (X509_get_issuer_name (X509_STORE_CTX_get_current_cert (ctx)), issuer,
+ 							 sizeof (issuer));
+ 
+ 	snprintf (buf, sizeof (buf), "* Subject: %s", subject);
+@@ -727,7 +727,7 @@
+ 		return (0);					  /* remove it (0) */
+ 	} else
+ 	{
+-		if (serv->ssl->session && serv->ssl->session->time + SSLTMOUT < time (NULL))
++		if (SSL_get_session (serv->ssl) && SSL_SESSION_get_time (SSL_get_session (serv->ssl)) + SSLTMOUT < time (NULL))
+ 		{
+ 			snprintf (buf, sizeof (buf), "SSL handshake timed out");
+ 			EMIT_SIGNAL (XP_TE_CONNFAIL, serv->server_session, buf, NULL,
+--- a/src/common/ssl.c
++++ b/src/common/ssl.c
+@@ -151,8 +151,14 @@
+ 	broke_oneline (cert_info->subject, cert_info->subject_word);
+ 	broke_oneline (cert_info->issuer, cert_info->issuer_word);
+ 
+-	alg = OBJ_obj2nid (peer_cert->cert_info->key->algor->algorithm);
+-	sign_alg = OBJ_obj2nid (peer_cert->sig_alg->algorithm);
++	{
++		ASN1_OBJECT *pk_alg = NULL;
++		X509_PUBKEY *pk = X509_get_X509_PUBKEY (peer_cert);
++		if (pk)
++			X509_PUBKEY_get0_param (&pk_alg, NULL, NULL, NULL, pk);
++		alg = pk_alg ? OBJ_obj2nid (pk_alg) : NID_undef;
++	}
++	sign_alg = X509_get_signature_nid (peer_cert);
+ 	ASN1_TIME_snprintf (notBefore, sizeof (notBefore),
+ 							  X509_get_notBefore (peer_cert));
+ 	ASN1_TIME_snprintf (notAfter, sizeof (notAfter),
+@@ -277,7 +283,7 @@
+ 		__SSL_critical_error ("SSL_new");
+ 
+ 	SSL_set_fd (ssl, sd);
+-	if (ctx->method == SSLv23_client_method())
++	if (SSL_CTX_get_ssl_method (ctx) == SSLv23_client_method())
+ 		SSL_set_connect_state (ssl);
+ 	else
+ 	        SSL_set_accept_state(ssl);
+--- a/src/common/util.c
++++ b/src/common/util.c
+@@ -1625,7 +1625,7 @@
+ 	gsize data_len;
+ 	guint size;
+ 	guint16 size16;
+-	BIGNUM *pubkey;
++	BIGNUM *pubkey, *dh_p = NULL, *dh_g = NULL;
+ 	gint key_size;
+ 
+ 	dh = DH_new();
+@@ -1642,7 +1642,7 @@
+ 	if (size > data_len)
+ 		goto fail;
+ 
+-	dh->p = BN_bin2bn (data, size, NULL);
++	dh_p = BN_bin2bn (data, size, NULL);
+ 	data += size;
+ 
+ 	/* Generator */
+@@ -1657,7 +1657,9 @@
+ 	if (size > data_len)
+ 		goto fail;
+ 
+-	dh->g = BN_bin2bn (data, size, NULL);
++	dh_g = BN_bin2bn (data, size, NULL);
++	if (!dh_p || !dh_g || !DH_set0_pqg (dh, dh_p, NULL, dh_g)) { BN_free (dh_p); BN_free (dh_g); goto fail; }
++	dh_p = dh_g = NULL;
+ 	data += size;
+ 
+ 	/* pub key */
+@@ -1722,16 +1724,16 @@
+ 		BF_ecb_encrypt ((unsigned char*)in_ptr, (unsigned char*)out_ptr, &key, BF_ENCRYPT);
+ 
+ 	/* Create response */
+-	length = 2 + BN_num_bytes (dh->pub_key) + pass_len + user_len + 1;
++	length = 2 + BN_num_bytes (DH_get0_pub_key (dh)) + pass_len + user_len + 1;
+ 	response = (char*)malloc (length);
+ 	out_ptr = response;
+ 
+ 	/* our key */
+-	size16 = htons ((guint16)BN_num_bytes (dh->pub_key));
++	size16 = htons ((guint16)BN_num_bytes (DH_get0_pub_key (dh)));
+ 	memcpy (out_ptr, &size16, sizeof(size16));
+ 	out_ptr += 2;
+-	BN_bn2bin (dh->pub_key, (guchar*)out_ptr);
+-	out_ptr += BN_num_bytes (dh->pub_key);
++	BN_bn2bin (DH_get0_pub_key (dh), (guchar*)out_ptr);
++	out_ptr += BN_num_bytes (DH_get0_pub_key (dh));
+ 
+ 	/* username */
+ 	memcpy (out_ptr, user, user_len + 1);
+@@ -1813,7 +1815,7 @@
+ 	size16 = htons ((guint16)key_size);
+ 	memcpy (out_ptr, &size16, sizeof(size16));
+ 	out_ptr += 2;
+-	BN_bn2bin (dh->pub_key, (guchar*)out_ptr);
++	BN_bn2bin (DH_get0_pub_key (dh), (guchar*)out_ptr);
+ 	out_ptr += key_size;
+ 
+ 	/* iv */
