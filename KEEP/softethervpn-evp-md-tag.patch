@@ -1,0 +1,11 @@
+--- a/src/Mayaqua/Encrypt.h
++++ b/src/Mayaqua/Encrypt.h
+@@ -134,7 +134,7 @@
+ typedef struct evp_md_st EVP_MD;
+ #else
+ #include <openssl/pkcs12.h>
+-typedef struct env_md_st EVP_MD;
++typedef struct evp_md_st EVP_MD;
+ #endif
+ 
+ typedef struct aes_key_st AES_KEY;

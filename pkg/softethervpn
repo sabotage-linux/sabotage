@@ -18,6 +18,7 @@ cmake
 pkg-config
 
 [build]
+patch -p1 < "$K"/softethervpn-evp-md-tag.patch
 sed -i 's;#include <fcntl.h>;#include <fcntl.h>\n#include <pthread.h>;' src/Mayaqua/Network.c
 sed -i 's#mayaqua SHARED#mayaqua STATIC#' src/Mayaqua/CMakeLists.txt
 sed -i 's#cedar SHARED#cedar STATIC#' src/Cedar/CMakeLists.txt
