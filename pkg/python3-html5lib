@@ -1,0 +1,17 @@
+[mirrors]
+https://github.com/html5lib/html5lib-python/archive/refs/tags/1.1.tar.gz
+
+[vars]
+filesize=257927
+sha512=2a9bd43e7d69a846978ebcaba1f9682ba63ebb72dbd8b2efdb24c9976330c1d78e8efcfafc3f59c7b416316d81dc453222686eb3d73fda7b5a65f4df59944bd7
+pkgver=1
+tarball=html5lib-1.1.tar.gz
+tardir=html5lib-python-1.1
+desc='html5lib python bindings, build dep of qt6 webengine configure'
+
+[deps]
+python3
+
+[build]
+mkdir -p "$butch_install_dir""$butch_prefix"/lib/python3.13/site-packages
+cp -a html5lib "$butch_install_dir""$butch_prefix"/lib/python3.13/site-packages/
