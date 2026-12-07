@@ -1,18 +1,245 @@
---- stunnel-5.02.org/src/ssl.c	2014-07-12 06:13:07.356889656 +0000
-+++ stunnel-5.02/src/ssl.c	2014-07-12 06:15:39.032889896 +0000
-@@ -195,6 +195,7 @@
-     }
-     s_log(LOG_DEBUG, "RAND_screen failed to sufficiently seed PRNG");
- #else
-+#ifdef HAVE_RAND_EGD
+--- a/src/ssl.c
++++ b/src/ssl.c
+@@ -502,7 +502,7 @@
+ 
+ #else /* USE_WIN32 */
+ 
+-#ifndef OPENSSL_NO_EGD
++#if !defined(OPENSSL_NO_EGD) && !defined(LIBRESSL_VERSION_NUMBER)
      if(global->egd_sock) {
-         if((bytes=RAND_egd(global->egd_sock))==-1) {
-             s_log(LOG_WARNING, "EGD Socket %s failed", global->egd_sock);
-@@ -207,6 +208,7 @@
-                          so no need to check if seeded sufficiently */
-         }
-     }
+         int bytes=RAND_egd(global->egd_sock);
+         if(bytes>=0) {
+--- a/src/common.h
++++ b/src/common.h
+@@ -513,10 +513,10 @@
+ /* not defined in public headers before OpenSSL 0.9.8 */
+ STACK_OF(SSL_COMP) *SSL_COMP_get_compression_methods(void);
+ #endif /* !defined(OPENSSL_NO_COMP) */
+-#if OPENSSL_VERSION_NUMBER>=0x10101000L
++#if OPENSSL_VERSION_NUMBER>=0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+ #include <openssl/storeerr.h>
+ #endif /* OPENSSL_VERSION_NUMBER>=0x10101000L */
+-#if OPENSSL_VERSION_NUMBER>=0x30000000L
++#if OPENSSL_VERSION_NUMBER>=0x30000000L && !defined(LIBRESSL_VERSION_NUMBER)
+ #include <openssl/provider.h>
+ #include <openssl/proverr.h>
+ #endif /* OPENSSL_VERSION_NUMBER>=0x30000000L */
+--- a/src/prototypes.h
++++ b/src/prototypes.h
+@@ -72,7 +72,7 @@
+     typedef HANDLE THREAD_ID;
+ #endif
+ 
+-#if OPENSSL_VERSION_NUMBER<0x10100004L
++#if OPENSSL_VERSION_NUMBER<0x10100004L || defined(LIBRESSL_VERSION_NUMBER)
+ 
+ #ifdef USE_OS_THREADS
+ 
+--- a/src/str.c
++++ b/src/str.c
+@@ -98,7 +98,7 @@
+     *leak_results[LEAK_TABLE_SIZE];
+ NOEXPORT int leak_result_num=0;
+ 
+-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
++#if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+ DEFINE_STACK_OF(LEAK_ENTRY)
+ #endif /* OpenSSL version >= 1.1.1 */
+ 
+@@ -112,7 +112,7 @@
+ NOEXPORT void str_leak_debug(const ALLOC_LIST *, int);
+ 
+ NOEXPORT LEAK_ENTRY *leak_search(const ALLOC_LIST *);
+-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
++#if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+ NOEXPORT int leak_cmp(const LEAK_ENTRY *const *, const LEAK_ENTRY *const *);
+ #endif /* OpenSSL version >= 1.1.1 */
+ NOEXPORT void leak_report(void);
+@@ -563,7 +563,7 @@
+ void leak_table_utilization(void) {
+     int i, utilization=0;
+     int64_t grand_total=0;
+-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
++#if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+     STACK_OF(LEAK_ENTRY) *stats;
+ #endif /* OpenSSL version >= 1.1.1 */
+ 
+@@ -580,7 +580,7 @@
+     s_log(LOG_DEBUG, "Leak detection table utilization: %d/%d (%05.2f%%)",
+         utilization, LEAK_TABLE_SIZE, 100.0*utilization/LEAK_TABLE_SIZE);
+ 
+-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
++#if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+     /* log up to 5 most frequently used heap allocations */
+     stats=sk_LEAK_ENTRY_new_reserve(leak_cmp, utilization);
+     for(i=0; i<LEAK_TABLE_SIZE; ++i)
+@@ -597,7 +597,7 @@
+ #endif /* OpenSSL version >= 1.1.1 */
+ }
+ 
+-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
++#if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+ NOEXPORT int leak_cmp(const LEAK_ENTRY *const *a, const LEAK_ENTRY *const *b) {
+     int64_t d = (*a)->total - (*b)->total;
+     if(d>0)
+--- a/src/ssl.c
++++ b/src/ssl.c
+@@ -108,7 +108,7 @@
+ 
+ /* initialize libcrypto before invoking API functions that require it */
+ void crypto_init(void) {
+-#if OPENSSL_VERSION_NUMBER>=0x10100000L
++#if OPENSSL_VERSION_NUMBER>=0x10100000L && !defined(LIBRESSL_VERSION_NUMBER)
+     OPENSSL_INIT_SETTINGS *conf;
+ #endif /* OPENSSL_VERSION_NUMBER>=0x10100000L */
+ #ifdef USE_WIN32
+@@ -151,7 +151,7 @@
+ #endif /* USE_WIN32 */
+ 
+     /* initialize OpenSSL */
+-#if OPENSSL_VERSION_NUMBER>=0x10100000L
++#if OPENSSL_VERSION_NUMBER>=0x10100000L && !defined(LIBRESSL_VERSION_NUMBER)
+     conf=OPENSSL_INIT_new();
+ #ifdef USE_WIN32
+     stunnel_dir=tstr2str(stunnel_exe_path);
+--- a/src/ctx.c
++++ b/src/ctx.c
+@@ -94,7 +94,7 @@
+ NOEXPORT int ui_retry(void);
+ 
+ /* session tickets */
+-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
++#if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+ NOEXPORT int generate_session_ticket_cb(SSL *, void *);
+ NOEXPORT int decrypt_session_ticket_cb(SSL *, SSL_SESSION *,
+     const unsigned char *, size_t, SSL_TICKET_STATUS, void *);
+@@ -292,7 +292,7 @@
+ #endif
+ 
+     /* setup session tickets */
+-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
++#if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+     SSL_CTX_set_session_ticket_cb(section->ctx, generate_session_ticket_cb,
+         decrypt_session_ticket_cb, NULL);
+ #endif /* OpenSSL 1.1.1 or later */
+@@ -591,7 +591,7 @@
+ /**************************************** initialize OpenSSL CONF */
+ 
+ NOEXPORT int conf_init(SERVICE_OPTIONS *section) {
+-#if OPENSSL_VERSION_NUMBER>=0x10002000L
++#if OPENSSL_VERSION_NUMBER>=0x10002000L && !defined(LIBRESSL_VERSION_NUMBER)
+     SSL_CONF_CTX *cctx;
+     NAME_LIST *curr;
+     char *cmd, *param;
+@@ -1112,7 +1112,7 @@
+ 
+ /**************************************** session tickets */
+ 
+-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
++#if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+ 
+ typedef struct {
+     void *session_authenticated;
+@@ -1622,7 +1622,7 @@
+     CLI *c;
+     SSL_CTX *ctx;
+     const char *state_string;
+-#if OPENSSL_VERSION_NUMBER>=0x10100000L
++#if OPENSSL_VERSION_NUMBER>=0x10100000L && !defined(LIBRESSL_VERSION_NUMBER)
+     OSSL_HANDSHAKE_STATE state=SSL_get_state(ssl);
+ #else
+     int state=SSL_get_state((SSL *)ssl);
+@@ -1667,7 +1667,9 @@
+         c->reneg_state=RENEG_ESTABLISHED;
+     } else if((where&SSL_CB_ACCEPT_LOOP)
+             && c->reneg_state==RENEG_ESTABLISHED) {
+-#ifndef SSL3_ST_SR_CLNT_HELLO_A
++#ifdef LIBRESSL_VERSION_NUMBER
++        if(state==SSL3_ST_SR_CLNT_HELLO_A) {
++#elif !defined(SSL3_ST_SR_CLNT_HELLO_A)
+         if(state==TLS_ST_SR_CLNT_HELLO) {
+ #else
+         if(state==SSL3_ST_SR_CLNT_HELLO_A
+--- a/src/sthreads.c
++++ b/src/sthreads.c
+@@ -123,7 +123,7 @@
+ /**************************************** locking */
+ 
+ /* we only need to initialize locking with OpenSSL older than 1.1.0 */
+-#if OPENSSL_VERSION_NUMBER<0x10100004L
++#if OPENSSL_VERSION_NUMBER<0x10100004L || defined(LIBRESSL_VERSION_NUMBER)
+ 
+ #ifdef USE_PTHREAD
+ 
+@@ -283,7 +283,7 @@
+ 
+ CRYPTO_RWLOCK *stunnel_locks[STUNNEL_LOCKS];
+ 
+-#if OPENSSL_VERSION_NUMBER<0x10100004L
++#if OPENSSL_VERSION_NUMBER<0x10100004L || defined(LIBRESSL_VERSION_NUMBER)
+ 
+ #ifdef USE_OS_THREADS
+ 
+@@ -391,7 +391,7 @@
+ 
+ NOEXPORT void locking_init(void) {
+     size_t i;
+-#if defined(USE_OS_THREADS) && OPENSSL_VERSION_NUMBER<0x10100004L
++#if defined(USE_OS_THREADS) && (OPENSSL_VERSION_NUMBER<0x10100004L || defined(LIBRESSL_VERSION_NUMBER))
+     size_t num;
+ 
+     /* initialize the OpenSSL static locking */
+--- a/src/client.c
++++ b/src/client.c
+@@ -841,7 +841,7 @@
+ 
+         /****************************** wait for an event */
+         pending=SSL_pending(c->ssl);
+-#if OPENSSL_VERSION_NUMBER >= 0x10100000L
++#if OPENSSL_VERSION_NUMBER >= 0x10100000L && !defined(LIBRESSL_VERSION_NUMBER)
+         /* only attempt to process SSL_has_pending() data once */
+         prev_has_pending=has_pending;
+         has_pending=SSL_has_pending(c->ssl);
+@@ -1264,7 +1264,7 @@
+             s_log(LOG_ERR,
+                 "please report the problem to Michal.Trojnara@stunnel.org");
+             stunnel_info(LOG_ERR);
+-#if OPENSSL_VERSION_NUMBER >= 0x10100000L
++#if OPENSSL_VERSION_NUMBER >= 0x10100000L && !defined(LIBRESSL_VERSION_NUMBER)
+             s_log(LOG_ERR, "protocol=%s, SSL_pending=%d, SSL_has_pending=%d",
+                 SSL_get_version(c->ssl),
+                 SSL_pending(c->ssl), SSL_has_pending(c->ssl));
+--- a/src/options.c
++++ b/src/options.c
+@@ -55,6 +55,31 @@
+ 
+ #define CONFLINELEN (16*1024)
+ 
++#ifdef LIBRESSL_VERSION_NUMBER
++static unsigned char *stunnel_hexstr2buf(const char *str, long *len) {
++    size_t slen, i, outlen;
++    unsigned char *buf;
++    if(!str) return NULL;
++    slen=strlen(str);
++    if(slen%2) return NULL;
++    outlen=slen/2;
++    buf=OPENSSL_malloc(outlen ? outlen : 1);
++    if(!buf) return NULL;
++    for(i=0;i<outlen;i++) {
++        char hi=str[i*2], lo=str[i*2+1];
++        int hv, lv;
++        if(hi>='0'&&hi<='9') hv=hi-'0'; else if(hi>='a'&&hi<='f') hv=hi-'a'+10; else if(hi>='A'&&hi<='F') hv=hi-'A'+10; else { OPENSSL_free(buf); return NULL; }
++        if(lo>='0'&&lo<='9') lv=lo-'0'; else if(lo>='a'&&lo<='f') lv=lo-'a'+10; else if(lo>='A'&&lo<='F') lv=lo-'A'+10; else { OPENSSL_free(buf); return NULL; }
++        buf[i]=(unsigned char)((hv<<4)|lv);
++    }
++    *len=(long)outlen;
++    return buf;
++}
++#define OPENSSL_hexstr2buf stunnel_hexstr2buf
 +#endif
-     /* try the good-old default /dev/urandom, if available  */
-     totbytes+=add_rand_file(global, "/dev/urandom");
-     if(RAND_status())
++
++
++
+ #define INVALID_SSL_OPTION ((long unsigned)-1)
+ 
+ typedef enum {

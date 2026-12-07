@@ -1,10 +1,10 @@
 [mirrors]
-ftp://ftp.stunnel.org/stunnel/archive/5.x/stunnel-5.06.tar.gz
+https://www.stunnel.org/archive/5.x/stunnel-5.74.tar.gz
 
 [vars]
-filesize=595550
-sha512=5fae9938f0f7586d13a04b20751ccffb1d0c067842f24c831dce354b075eb290491806a9d40ac36598cf05b35a1bd5be14e834aa7420b7e0fa960a9d7f7e4fd5
-pkgver=3
+filesize=904360
+sha512=b0581916c3979c8edb2dc31a3a5e9d26c565328a4314eecc4fcf3bc4eab12df019a6e3650304deec44ade630871ab5aad001839152b2e88cb226fa19744f8056
+pkgver=4
 
 [deps]
 libressl
