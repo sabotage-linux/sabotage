@@ -1,23 +1,28 @@
 [mirrors]
-https://git.kernel.org/pub/scm/utils/dtc/dtc.git/snapshot/dtc-1.4.7.tar.gz
+https://git.kernel.org/pub/scm/utils/dtc/dtc.git/snapshot/dtc-1.7.2.tar.gz
 
 [vars]
-filesize=191568
-sha512=44ffd5a0ca5084906b6131dd30f3bb45462d26ea88b6a61f3d5bf5f93d8fdce90c12570e483232e8884e85f4cbb0ac8cf431bc48422850202ec72d0844487fe3
+filesize=217129
+sha512=5cf48c8bd426919bb8aad6a8866e063305eca830547f8ceb5fe7746bc85a8d6a0a1e13fd29432cb389d3d51337368f217077aabf9436b526e77d425b33167694
 desc='device tree compiler'
-pkgver=1
+pkgver=2
 
 [deps.host]
+muon
+samurai
 flex
 bison
 
 [build]
-sed -i 's,--quiet,,g' pylibfdt/Makefile.pylibfdt
-sed -i 's,-Werror ,,' Makefile
-export CFLAGS="$optcflags"
-mktarget() {
-  make V=1 -j$MAKE_THREADS \
-  NO_PYTHON=1 DESTDIR=$butch_install_dir PREFIX=$butch_prefix $1
-}
-mktarget all
-mktarget install
+mkdir build
+CFLAGS="$optcflags" LDFLAGS="$optldflags" \
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D tests=false \
+  -D python=disabled \
+  -D tools=true \
+  build
+
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
