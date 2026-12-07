@@ -1,0 +1,17 @@
+[mirrors]
+https://files.pythonhosted.org/packages/source/w/webencodings/webencodings-0.5.1.tar.gz
+
+[vars]
+filesize=9721
+sha512=b727b01bac6ec79bca517960d27b4c0668b295f25559471b9641c2c33dab55db6dac9c990952177964c6418382c22831b14d57df5e632d51d7abf97b61f24326
+pkgver=1
+tarball=webencodings-0.5.1.tar.gz
+tardir=webencodings-0.5.1
+desc='html5lib dependency, build dep of qt6'
+
+[deps]
+python3
+
+[build]
+mkdir -p "$butch_install_dir""$butch_prefix"/lib/python3.13/site-packages
+cp -a webencodings "$butch_install_dir""$butch_prefix"/lib/python3.13/site-packages/
