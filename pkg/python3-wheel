@@ -1,0 +1,20 @@
+[mirrors]
+https://files.pythonhosted.org/packages/source/w/wheel/wheel-0.46.3.tar.gz
+
+[vars]
+filesize=60605
+sha512=4bda170a085b00bead5bd5beb1cd865af3699a940774615c087b9e96c86a56a1f3992613df162bc055aebcc84bc0e13df310a38c6102cfc1d5d78e8af33d4e1a
+pkgver=3
+tarball=wheel-0.46.3.tar.gz
+tardir=wheel-0.46.3
+desc='python wheel build backend, needed by qemu mkvenv offline'
+
+
+[deps.host]
+python3-flit-core
+
+[deps]
+python3
+
+[build]
+python3 -m pip install --no-index --no-build-isolation --no-deps --prefix="$butch_prefix" --root="$butch_install_dir" .
