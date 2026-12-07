@@ -1,0 +1,18 @@
+[mirrors]
+https://github.com/pallets/jinja/archive/refs/tags/3.1.6.tar.gz
+
+[vars]
+filesize=276598
+sha512=a3558f89d9d60676583bfc05e8987e9c486c2335affb71c9733b93040d56a2f97fb036974f1be1bf82c5b0767f482b2e795d58ea35456fcfe7e705f5e6b7a778
+pkgver=2
+tarball=Jinja2-3.1.6.tar.gz
+tardir=jinja-3.1.6
+desc='templating engine, build dep of libplacebo shader generation'
+
+[deps]
+python3
+
+[build]
+mkdir -p "$butch_install_dir""$butch_prefix"/lib/python3.13/site-packages
+cp -a src/jinja2 "$butch_install_dir""$butch_prefix"/lib/python3.13/site-packages/
+
