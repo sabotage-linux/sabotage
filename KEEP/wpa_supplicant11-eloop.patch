@@ -1,0 +1,12 @@
+--- a/src/utils/eloop.c
++++ b/src/utils/eloop.c
+@@ -1264,6 +1264,9 @@
+ 	struct eloop_timeout *timeout, *prev;
+ 	struct os_reltime now;
+ 
++	if (eloop.timeout.prev == NULL)
++		return;
++
+ 	os_get_reltime(&now);
+ 	dl_list_for_each_safe(timeout, prev, &eloop.timeout,
+ 			      struct eloop_timeout, list) {

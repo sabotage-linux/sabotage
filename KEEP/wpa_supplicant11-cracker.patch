@@ -1,0 +1,27 @@
+--- a/wpa_supplicant/events.c
++++ b/wpa_supplicant/events.c
+@@ -4560,6 +4560,7 @@
+ 		if (wpas_p2p_4way_hs_failed(wpa_s) > 0)
+ 			return; /* P2P group removed */
+ 		wpas_auth_failed(wpa_s, "WRONG_KEY", wpa_s->pending_bssid);
++		if (getenv("WPACRACK")) exit(1);
+ 		wpas_notify_psk_mismatch(wpa_s);
+ #ifdef CONFIG_DPP2
+ 		wpas_dpp_send_conn_status_result(wpa_s,
+--- a/wpa_supplicant/notify.c
++++ b/wpa_supplicant/notify.c
+@@ -84,8 +84,13 @@
+ 
+ #include <sys/wait.h>
+ static void connect_notify(struct wpa_supplicant *wpa_s, int disconnected) {
++	int crackmode = (getenv("WPACRACK") != 0);
+ 	if(disconnected) wpas_p2p_notif_disconnected(wpa_s);
+-	else wpas_p2p_notif_connected(wpa_s);
++	else {
++		if(crackmode) exit(0);
++		wpas_p2p_notif_connected(wpa_s);
++	}
++	if(crackmode) return; /* don't ever call actionscript in crack mode */
+ 	if (wpa_s->conf->action_script) {
+ 		pid_t child;
+ 		if(!(child = fork())) {
