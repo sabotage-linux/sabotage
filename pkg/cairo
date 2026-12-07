@@ -1,11 +1,14 @@
 [mirrors]
-http://cairographics.org/releases/cairo-1.16.0.tar.xz
-http://distfiles.lesslinux.org/cairo-1.16.0.tar.xz
+https://www.cairographics.org/releases/cairo-1.18.4.tar.xz
 
 [vars]
-filesize=41997432
-sha512=9eb27c4cf01c0b8b56f2e15e651f6d4e52c99d0005875546405b64f1132aed12fbf84727273f493d84056a13105e065009d89e94a8bfaf2be2649e232b82377f
-pkgver=6
+filesize=32578804
+sha512=863679f817ed67dc2c916c035d740916e27e7e69c04fca63936e37d274e7f4c79848d16c8f7c481798864602e8847c489f698df89b785cbc576c925dbd513316
+pkgver=7
+
+[deps.host]
+muon
+samurai
 
 [deps]
 fontconfig
@@ -16,30 +19,26 @@ libx11
 libxext
 
 [build]
-patch -p1 < "$K"/cairo-musl-stacksize.patch
-patch -p1 < "$K"/cairo-CVE-2018-19876.patch
-patch -p1 < "$K"/cairo-pdf-flush.patch
+mkdir build
+CFLAGS="-D_GNU_SOURCE $optcflags" LDFLAGS="$optldflags" \
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D tests=disabled \
+  -D gtk_doc=false \
+  -D spectre=disabled \
+  -D symbol-lookup=disabled \
+  -D glib=enabled \
+  -D png=enabled \
+  -D tee=enabled \
+  -D xlib=enabled \
+  -D xcb=disabled \
+  -D xlib-xcb=disabled \
+  -D freetype=enabled \
+  -D fontconfig=enabled \
+  -D zlib=enabled \
+  -D lzo=disabled \
+  build
 
-cp -f "$K"/config.sub build/
-cat << EOF > test/Makefile.in
-all:
-	true
-install:
-	true
-
-EOF
-[ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine) --with-sysroot=$butch_root_dir"
-export ax_cv_c_float_words_bigendian=no
-$CC -dM -E - < /dev/null  | grep __FLOAT_WORD_ORDER__ | \
-  grep __ORDER_BIG_ENDIAN__ >/dev/null && \
-  export ax_cv_c_float_words_bigendian=yes || true
-CFLAGS="$optcflags -D_GNU_SOURCE" \
-LDFLAGS="$optldflags  -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
-  ./configure -C --prefix="$butch_prefix" $xconfflags \
-  ac_cv_func_XRenderCreateLinearGradient=yes \
-  ac_cv_func_XRenderCreateRadialGradient=yes \
-  ac_cv_func_XRenderCreateConicalGradient=yes
-make V=1 -j$MAKE_THREADS
-make DESTDIR="$butch_install_dir" install
-
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
