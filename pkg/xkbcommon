@@ -4,14 +4,13 @@ https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.13.3.tar
 [vars]
 filesize=1257016
 sha512=e7b17bf1ad7d1ad89df8dc29266c880ea4ae2aa129210c841a137827134547e2cea7034435bfcd8334f102c8042293928a191e91944e0327665b8388bc9556bd
-pkgver=2
+pkgver=3
 tarball=libxkbcommon-1.13.3.tar.gz
 tardir=libxkbcommon-xkbcommon-1.13.3
 desc='keyboard common library, qt5/qt6 xcb input'
 
 [deps]
 libxcb
-wayland
 
 [deps.host]
 bison
