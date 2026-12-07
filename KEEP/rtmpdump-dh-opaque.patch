@@ -1,0 +1,144 @@
+--- a/librtmp/dh.h
++++ b/librtmp/dh.h
+@@ -253,6 +253,20 @@
+   if (!dh)
+     goto failed;
+ 
++#ifdef USE_OPENSSL
++  {
++    const BIGNUM *dp = NULL, *dg = NULL;
++    BIGNUM *p = NULL, *g = NULL;
++    MP_new(g);
++    if (!g)
++      goto failed;
++    res = BN_hex2bn(&p, P1024);
++    if (!res) { BN_free(g); goto failed; }
++    BN_set_word(g, 2);
++    if (!DH_set0_pqg(dh, p, NULL, g)) { BN_free(p); BN_free(g); goto failed; }
++    DH_set_length(dh, nKeyBits);
++  }
++#else
+   MP_new(dh->g);
+ 
+   if (!dh->g)
+@@ -267,6 +281,7 @@
+   MP_set_w(dh->g, 2);	/* base 2 */
+ 
+   dh->length = nKeyBits;
++#endif
+   return dh;
+ 
+ failed:
+@@ -293,6 +308,18 @@
+       MP_gethex(q1, Q1024, res);
+       assert(res);
+ 
++#ifdef USE_OPENSSL
++      {
++        const BIGNUM *dp = NULL, *dg = NULL, *dpub = NULL, *dpriv = NULL;
++        DH_get0_pqg(dh, &dp, NULL, &dg);
++        DH_get0_key(dh, &dpub, &dpriv);
++        res = isValidPublicKey((BIGNUM *)dpub, (BIGNUM *)dp, q1);
++        if (!res)
++          {
++            DH_set0_key(dh, NULL, NULL);
++          }
++      }
++#else
+       res = isValidPublicKey(dh->pub_key, dh->p, q1);
+       if (!res)
+ 	{
+@@ -300,6 +327,7 @@
+ 	  MP_free(dh->priv_key);
+ 	  dh->pub_key = dh->priv_key = 0;
+ 	}
++#endif
+ 
+       MP_free(q1);
+     }
+@@ -314,6 +342,20 @@
+ DHGetPublicKey(MDH *dh, uint8_t *pubkey, size_t nPubkeyLen)
+ {
+   int len;
++#ifdef USE_OPENSSL
++  const BIGNUM *dpub = NULL;
++  if (!dh)
++    return 0;
++  DH_get0_key(dh, &dpub, NULL);
++  if (!dpub)
++    return 0;
++  len = BN_num_bytes(dpub);
++  if (len <= 0 || len > (int) nPubkeyLen)
++    return 0;
++  memset(pubkey, 0, nPubkeyLen);
++  BN_bn2bin(dpub, pubkey + (nPubkeyLen - len));
++  return 1;
++#else
+   if (!dh || !dh->pub_key)
+     return 0;
+ 
+@@ -324,6 +366,7 @@
+   memset(pubkey, 0, nPubkeyLen);
+   MP_setbin(dh->pub_key, pubkey + (nPubkeyLen - len), len);
+   return 1;
++#endif
+ }
+ 
+ #if 0	/* unused */
+@@ -364,10 +407,20 @@
+   MP_gethex(q1, Q1024, len);
+   assert(len);
+ 
++#ifdef USE_OPENSSL
++  {
++    const BIGNUM *dp = NULL;
++    DH_get0_pqg(dh, &dp, NULL, NULL);
++    if (isValidPublicKey(pubkeyBn, (BIGNUM *)dp, q1))
++#else
+   if (isValidPublicKey(pubkeyBn, dh->p, q1))
++#endif
+     res = MDH_compute_key(secret, nPubkeyLen, pubkeyBn, dh);
+   else
+     res = -1;
++#ifdef USE_OPENSSL
++  }
++#endif
+ 
+   MP_free(q1);
+   MP_free(pubkeyBn);
+--- a/librtmp/handshake.h
++++ b/librtmp/handshake.h
+@@ -69,9 +69,11 @@
+ #if OPENSSL_VERSION_NUMBER < 0x0090800 || !defined(SHA256_DIGEST_LENGTH)
+ #error Your OpenSSL is too old, need 0.9.8 or newer with SHA256
+ #endif
+-#define HMAC_setup(ctx, key, len)	HMAC_CTX_init(&ctx); HMAC_Init_ex(&ctx, key, len, EVP_sha256(), 0)
+-#define HMAC_crunch(ctx, buf, len)	HMAC_Update(&ctx, buf, len)
+-#define HMAC_finish(ctx, dig, dlen)	HMAC_Final(&ctx, dig, &dlen); HMAC_CTX_cleanup(&ctx)
++#undef HMAC_CTX
++#define HMAC_CTX	HMAC_CTX *
++#define HMAC_setup(ctx, key, len)	ctx = HMAC_CTX_new(); if (ctx) HMAC_Init_ex(ctx, key, len, EVP_sha256(), 0)
++#define HMAC_crunch(ctx, buf, len)	HMAC_Update(ctx, buf, len)
++#define HMAC_finish(ctx, dig, dlen)	HMAC_Final(ctx, dig, &dlen); HMAC_CTX_free(ctx)
+ 
+ typedef RC4_KEY *	RC4_handle;
+ #define RC4_alloc(h)	*h = malloc(sizeof(RC4_KEY))
+--- a/librtmp/hashswf.c
++++ b/librtmp/hashswf.c
+@@ -57,10 +57,12 @@
+ #include <openssl/sha.h>
+ #include <openssl/hmac.h>
+ #include <openssl/rc4.h>
+-#define HMAC_setup(ctx, key, len)	HMAC_CTX_init(&ctx); HMAC_Init_ex(&ctx, (unsigned char *)key, len, EVP_sha256(), 0)
+-#define HMAC_crunch(ctx, buf, len)	HMAC_Update(&ctx, (unsigned char *)buf, len)
+-#define HMAC_finish(ctx, dig, dlen)	HMAC_Final(&ctx, (unsigned char *)dig, &dlen);
+-#define HMAC_close(ctx)	HMAC_CTX_cleanup(&ctx)
++#undef HMAC_CTX
++#define HMAC_CTX	HMAC_CTX *
++#define HMAC_setup(ctx, key, len)	ctx = HMAC_CTX_new(); if (ctx) HMAC_Init_ex(ctx, (unsigned char *)key, len, EVP_sha256(), 0)
++#define HMAC_crunch(ctx, buf, len)	HMAC_Update(ctx, (unsigned char *)buf, len)
++#define HMAC_finish(ctx, dig, dlen)	HMAC_Final(ctx, (unsigned char *)dig, &dlen);
++#define HMAC_close(ctx)	HMAC_CTX_free(ctx)
+ #endif
+ 
+ extern void RTMP_TLS_Init();
