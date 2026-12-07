@@ -12,6 +12,7 @@ libressl
 librexgen
 
 [build]
+patch -p1 < "$K"/john-blake2bp-align.patch
 
 cd src
 

@@ -1,0 +1,10 @@
+--- a/src/blake2.h
++++ b/src/blake2.h
+@@ -90,6 +90,7 @@
+     uint8_t  buf[2 * BLAKE2B_BLOCKBYTES];
+     size_t   buflen;
+     uint8_t  last_node;
++    uint8_t  reserved[23];
+   } blake2b_state;
+ #if defined(JOHN_NO_SIMD) || (!defined(__SSE2__) && !defined(__SSE4_1__) && !defined(__XOP__))
+   typedef struct __blake2sp_state
