@@ -1,0 +1,17 @@
+[mirrors]
+https://github.com/Dav1dde/glad/archive/refs/tags/v2.0.8.tar.gz
+
+[vars]
+filesize=645593
+sha512=ec964d0080c9714803f0464492b237039d2bede805d21aa9e487f3bf910447fd6440eeca59f3795dc4d5dd3b3df35101714fa21ea19eb29f6a021864a2310acd
+pkgver=1
+tarball=glad-2.0.8.tar.gz
+tardir=glad-2.0.8
+desc='multi-language gl binder, build time python module for libplacebo'
+
+[deps]
+python3
+
+[build]
+mkdir -p "$butch_install_dir""$butch_prefix"/lib/python3.13/site-packages
+cp -a glad "$butch_install_dir""$butch_prefix"/lib/python3.13/site-packages/
