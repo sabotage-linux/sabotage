@@ -10,6 +10,7 @@ service=dropbear
 serviceflags="--down --log"
 
 [deps]
+kernel-headers
 zlib
 
 [build]
