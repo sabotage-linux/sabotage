@@ -1,13 +1,13 @@
 [mirrors]
-ftp://ftp.gnupg.org/gcrypt/libgcrypt/libgcrypt-1.8.1.tar.bz2
-http://ftp.heanet.ie/mirrors/ftp.gnupg.org/gcrypt/libgcrypt/libgcrypt-1.8.1.tar.bz2
-http://mirrors.dotsrc.org/gcrypt/libgcrypt/libgcrypt-1.8.1.tar.bz2
-http://dbg.download.sourcemage.org/mirror/libgcrypt-1.8.1.tar.bz2
+ftp://ftp.gnupg.org/gcrypt/libgcrypt/libgcrypt-1.11.1.tar.bz2
+http://ftp.heanet.ie/mirrors/ftp.gnupg.org/gcrypt/libgcrypt/libgcrypt-1.11.1.tar.bz2
+http://mirrors.dotsrc.org/gcrypt/libgcrypt/libgcrypt-1.11.1.tar.bz2
+http://dbg.download.sourcemage.org/mirror/libgcrypt-1.11.1.tar.bz2
 
 [vars]
-filesize=2967344
-sha512=27c9d2fd9cba5afca71d421c9299d6942463975fae0bd10d4ff42cda2d7ea213e6b73c071a40fcf23ff52a93394cc7505ab332f8a4a3321826460e471eda5b4e
-pkgver=7
+filesize=4233557
+sha512=85846d62ce785e4250a2bf8a2b13ec24837e48ab8e10d537ad4a18d650d2cca747f82fd1501feab47ad3114b9593b36c9fa7a892f48139e2a71ef61295a47678
+pkgver=8
 desc='general purpose crypto library based on the code from GnuPG'
 
 [deps]
