@@ -1,10 +1,10 @@
 [mirrors]
-http://deb.debian.org/debian/pool/main/c/ca-certificates/ca-certificates_20230311.tar.xz
+http://deb.debian.org/debian/pool/main/c/ca-certificates/ca-certificates_20261130.tar.xz
 
 [vars]
-filesize=257772
-sha512=00571bdc87897813fd7dbe024f3a186cfc9f0d4f55e92545a90888c9e5282f99cb8d75b5932c034731b911bf27a9b38fd7d062dd511eb1152acf8b2811490fa7
-pkgver=12
+filesize=270044
+sha512=018ad04d2c0f97a51d138784810bb435f0023e407f48b18ba5ebbcf7f48504c1f3f54d952a554532537ae6e49972d1ccc078d21392b6ae2e23ebc101d2f1b74c
+pkgver=13
 tardir=ca-certificates
 
 [deps]
