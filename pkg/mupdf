@@ -1,10 +1,10 @@
 [mirrors]
-http://mupdf.com/downloads/archive/mupdf-1.18.0-source.tar.xz
+https://github.com/ArtifexSoftware/mupdf-downloads/releases/download/1.28.7/mupdf-1.28.7-source.tar.gz
 
 [vars]
-filesize=53621544
-sha512=7551f18b9bac6e2dc1cf073741cbc975ce3a16dc7e37c9d5a58254c67bf2c07bb36185d6585e435d4126f3ae351f67d7432d19a986c9b47b15105ca43db0edb8
-pkgver=12
+filesize=68932685
+sha512=525f1fb4e1a6f0e3c333fadfa4dc96ea68fd4b4fe69d667cda2247146bdbd9a3a2b0b4e550c7f773a5901523d52044b6da4bd6e0b9597e92bf87b9823d0407c0
+pkgver=13
 desc='fast and relatively unbloated PDF viewer. used on embedded devices'
 
 [deps]
@@ -26,31 +26,16 @@ libressl
 jbig2dec
 
 [build]
-patch -p1 < "$K"/mupdf-1.18-shared.patch
 rm -rf thirdparty/curl thirdparty/freetype thirdparty/jpeg thirdparty/zlib thirdparty/jbig2dec
-PCS_SAVE="$PKG_CONFIG_SYSROOT_DIR"
-PCL_SAVE="$PKG_CONFIG_LIBDIR"
-PKG_CONFIG_SYSROOT_DIR=
-PKG_CONFIG_LIBDIR=
-# fontdump bin2hex cquote namedump
-for i in  hexdump; do
-	make verbose=yes CC=cc \
-	FREETYPE_CFLAGS=-I/usr/include/freetype2 \
-	FREETYPE_LIBS=-lfreetype \
-	OPENSSL_CFLAGS="-DHAVE_OPENSSL" \
-	OPENSSL_LIBS="-lssl -lcrypto" \
-	build=release build/release/scripts/"$i".exe
-done
-PKG_CONFIG_SYSROOT_DIR="$PCS_SAVE"
-PKG_CONFIG_LIBDIR="$PCL_SAVE"
 
 CFLAGS="$optcflags -I$butch_root_dir$butch_prefix/include/freetype2" \
 LDFLAGS="$optldflags  -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
   make verbose=yes -j $MAKE_THREADS DESTDIR="$butch_install_dir" \
   HAVE_GLFW=no HAVE_GLUT=no \
   LD="$CROSS_COMPILE"ld \
-  USE_SYSTEM_LIBS=yes USE_SYSTEM_OPENJPEG=no \
-  USE_SYSTEM_GUMBO=no \
+  USE_SYSTEM_LIBS=yes USE_SYSTEM_OPENJPEG=no USE_SYSTEM_GUMBO=no \
+  USE_SYSTEM_HARFBUZZ=no USE_SYSTEM_LEPTONICA=no USE_SYSTEM_TESSERACT=no \
+  USE_SYSTEM_ZXINGCPP=no USE_SYSTEM_BROTLI=no USE_SYSTEM_LCMS2=no \
   shared=yes \
   prefix="$butch_prefix" build=release install
 
