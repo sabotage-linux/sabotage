@@ -1,0 +1,18 @@
+--- a/src/login-common/ssl-proxy-openssl.c
++++ b/src/login-common/ssl-proxy-openssl.c
+@@ -1411,9 +1411,15 @@
+ 				ssl_set->ssl_crypto_device);
+ 		}
+ 		ENGINE_init(ssl_engine);
++#ifdef LIBRESSL_VERSION_NUMBER
++		/* LibreSSL keeps ENGINE_set_default_RSA only; DSA/ciphers default
++		 * selectors were removed. RSA default is sufficient here. */
++		ENGINE_set_default(ssl_engine, ENGINE_METHOD_RSA);
++#else
+ 		ENGINE_set_default_RSA(ssl_engine);
+ 		ENGINE_set_default_DSA(ssl_engine);
+ 		ENGINE_set_default_ciphers(ssl_engine);
++#endif
+ 	}
+ 
+ 	extdata_index = SSL_get_ex_new_index(0, dovecot, NULL, NULL, NULL);
