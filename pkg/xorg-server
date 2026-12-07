@@ -1,6 +1,5 @@
 [mirrors]
-http://ftp.x.org/pub/individual/xserver/xorg-server-1.18.4.tar.bz2
-ftp://ftp.x.org/pub/individual/xserver/xorg-server-1.18.4.tar.bz2
+https://www.x.org/releases/individual/xserver/xorg-server-1.18.4.tar.bz2
 
 [vars]
 filesize=6009508
