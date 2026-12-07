@@ -1,70 +1,50 @@
 [mirrors]
-http://ftp.gnome.org/pub/gnome/sources/glib/2.54/glib-2.54.2.tar.xz
+https://download.gnome.org/sources/glib/2.84/glib-2.84.3.tar.xz
 
 [vars]
-filesize=7830724
-sha512=09ee6fa3a6f3f15af229bd789bef536e3570f36d1e4ce624a57e97c4040577f6baccd6ab5746257863ccf7173b558cfa753951d562a278f854e52604104ba7ee
-pkgver=4
+filesize=5615704
+sha512=73f2d67d2ef5b4dc8cd2f6df9ce7903853ec619924e2927adbc73d706974a7d660afea55be18e12ccb0dee1145cf4149b743278d2b128fd466e3df2bbf90ef57
+pkgver=5
+
+[deps.host]
+muon
+samurai
+pkgconf
+python3
 
 [deps]
+pcre2
 libc
 libffi
 gettext
 zlib
-pcre
-
-[deps.host]
-perl
-pkgconf
 
 [build]
-for p in glib-gtimer-varargs glib-no_python glib-gunicollate-segfault glib-gquark ; do
-	echo $p
-	patch -p1 < "$K"/$p.patch
-done
+mkdir -p .hostbin
+printf '#!/bin/sh\nexit 0\n' > .hostbin/msginit
+chmod +x .hostbin/msginit
+export PATH="$PWD/.hostbin:$PATH"
+# the glib tarball ships gvdb sources in subprojects/gvdb, byte-identical
+# to the pinned wrap revision. drop gvdb.wrap so muon does not try a
+# git clone, and clear any stale packagecache from earlier builds.
+rm -f subprojects/gvdb.wrap
+rm -rf subprojects/packagecache
+mkdir build
+CFLAGS="-D_GNU_SOURCE $optcflags" LDFLAGS="$optldflags" \
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D tests=false \
+  -D installed_tests=false \
+  -D introspection=disabled \
+  -D documentation=false \
+  -D man-pages=disabled \
+  -D libmount=disabled \
+  -D selinux=disabled \
+  -D default_library=shared \
+  -D sysprof=disabled \
+  -D wrap_mode=nodownload \
+  build
 
-this_dir="$PWD"
-[ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine) --with-sysroot=$butch_root_dir"
-
-for culprit in tests gio/tests ; do
-printf "all:\n\ttrue\n\ninstall:\n\ttrue\n\nclean:\n\ttrue\n\ndistclean:\n\ttrue" > $culprit/Makefile.in
-done
-
-sed -i 's;-Werror=;-W;g' configure
-
-CFLAGS="-D_GNU_SOURCE -D_BSD_SOURCE -Dloff_t=off_t $optcflags" \
-LDFLAGS="$optldflags" ./configure -C $xconfflags \
-  --prefix="$butch_prefix" --disable-modular-tests --disable-selinux --disable-fam \
-  --disable-silent-rules glib_cv_stack_grows=no glib_cv_uscore=no \
-  ac_cv_func_posix_getpwuid_r=yes ac_cv_func_posix_getgrgid_r=yes \
-  --disable-libmount
-
-echo '#include <string.h>' >> config.h
-
-# skip over bogus "missing" checks that only waste time or cause build errors
-echo true > missing
-
-make V=1 -j$MAKE_THREADS DESTDIR="$butch_install_dir" \
-  LDFLAGS="-Wl,-rpath-link=$this_dir/gthread/.libs/ -Wl,-rpath-link=$this_dir/gmodule/.libs/" \
-
-make DESTDIR="$butch_install_dir" install
-
-dest="$butch_install_dir""$butch_prefix"
-
-# the new glib-mkenums script was poorly translated to python and even though
-# it was apparently intended to work with python2+3, it fails with python2
-install -Dm 755 "$K"/glib-mkenums "$dest"/bin/glib-mkenums
-
-#install glib-genmarshal program from glib 2.53.3, which doesn't require python
-#it is needed by some glib using programs, like eudev
-#check this commit message for a true WTF moment:
-#https://gitlab.gnome.org/GNOME/glib/commit/93f16a45abe81c3186c84a343a2e47493cf5d875
-cd gobject
-cp -f "$K"/glib-gmarshal.strings gmarshal.strings
-cp -f "$K"/glib-genmarshal.c glib-genmarshal.c
-$CC $optcflags $optldflags -I .. -I ../glib -L ../glib/.libs/ -lglib-2.0 \
-  -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib  glib-genmarshal.c \
-  -o glib-genmarshal-bin
-install -Dm 755 glib-genmarshal-bin "$dest"/bin/glib-genmarshal
-cd ..
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
