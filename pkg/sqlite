@@ -1,9 +1,10 @@
 [mirrors]
-http://sqlite.org/2016/sqlite-autoconf-3110100.tar.gz
+https://www.sqlite.org/2026/sqlite-autoconf-3540100.tar.gz
 
 [vars]
-filesize=2359545
-sha512=c3efd2693e6a9526a2901d9879982a421e81e7e979aef65a160e71b255339344079a1943395480d5c37a1acc6243a8d45f45fa688f7e996774da38a3a99e71a1
+filesize=3332984
+sha512=3df4348f54f5cd0554eec6d91e1d08a70535b7b78f497b2c6f24910b5087f6ef70483c9e35fa388bd8f38483cb8d1cb84e98ccdd58b9f525a10e0cf48c8c6742
+pkgver=3
 
 [deps]
 libc
@@ -29,7 +30,7 @@ read CPPFLAGS << EOF
   -DHAVE_POSIX_FALLOCATE=1 -D_REENTRANT=1 -DSQLITE_THREADSAFE=1 \
   -DSQLITE_ENABLE_FTS3 -DSQLITE_ENABLE_RTREE \
   -DSQLITE_SECURE_DELETE -DSQLITE_ENABLE_UNLOCK_NOTIFY \
-  -DSQLITE_ENABLE_DBSTAT_VTAB
+  -DSQLITE_ENABLE_DBSTAT_VTAB -DSQLITE_ENABLE_COLUMN_METADATA
 EOF
 
 cat << EOF > Makefile
@@ -62,7 +63,7 @@ libdir=\${prefix}/lib
 includedir=\${prefix}/include
 Name: SQLite
 Description: SQL database engine
-Version: 3.11.1
+Version: 3.54.1
 Libs: -lsqlite3 -lreadline
 Libs.private:
 Cflags:
