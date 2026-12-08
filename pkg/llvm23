@@ -1,0 +1,61 @@
+[mirrors]
+https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/llvm-project-23.1.7.src.tar.xz
+
+[vars]
+filesize=179158188
+sha512=5a77bcf1e976c572b9642fe9bbdf723dcef914bdc567947e9ee8e8f2d589bc3e207554e32ee5a5a5b11f20e1dd506428126c2fd6b0832457aea4b7d1ba61687a
+pkgver=2
+tarball=llvm-project-23.1.7.src.tar.xz
+tardir=llvm-project-23.1.7.src
+# default target triple must be musl, not the host gnu triple
+# clang detects from the build machine. with gnu as default,
+# GccInstallationDetector only finds the stray gnu gcc dir
+# and linking fails on crtbeginS.o/libgcc. with musl it finds
+# /lib/gcc/x86_64-unknown-linux-musl/11.5.0 and links fine.
+# verified: clang -target x86_64-unknown-linux-musl hello.c
+# links and runs, plain clang does not without this.
+desc='complete llvm 23.1.7 with clang and lld, musl default triple, not a dependency of anything by default'
+
+[deps]
+libffi
+libxml2
+zlib
+zstd
+
+[deps.host]
+cmake
+python3
+
+[build]
+# derive the musl triple from the compiler, covers $A=*
+# (x86_64, i386, aarch64, ...) instead of hardcoding one arch.
+# target triple from the target compiler, not HOSTCC: in a
+# cross build HOSTCC is the build machine and would give the
+# wrong arch. $CC is the target compiler in both native and
+# cross configs here (native HOSTCC=CC, cross CC=triplet-gcc).
+musl_triple=$($CC -dumpmachine | sed 's/gnu/musl/')
+echo "llvm23 musl triple: $musl_triple (from $A)"
+mkdir -p build && cd build
+cmake ../llvm \
+  -DCMAKE_INSTALL_PREFIX="$butch_prefix" \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_C_COMPILER="$HOSTCC" \
+  -DCMAKE_CXX_COMPILER="$HOSTCXX" \
+  -DLLVM_ENABLE_PROJECTS="clang;lld" \
+  -DLLVM_TARGETS_TO_BUILD=X86 \
+  -DLLVM_ENABLE_RTTI=ON \
+  -DLLVM_ENABLE_EH=ON \
+  -DBUILD_SHARED_LIBS=ON \
+  -DLLVM_BUILD_TESTS=OFF \
+  -DLLVM_INCLUDE_TESTS=OFF \
+  -DCLANG_INCLUDE_TESTS=OFF \
+  -DLLD_INCLUDE_TESTS=OFF \
+  -DLLVM_ENABLE_LIBXML2=ON \
+  -DLLVM_ENABLE_ZSTD=ON \
+  -DLLVM_ENABLE_ZLIB=ON \
+  -DLLVM_ENABLE_LIBEDIT=OFF \
+  -DLLVM_ENABLE_LIBPFM=OFF \
+  -DDEFAULT_TARGET_TRIPLE="$musl_triple" \
+  -DLLVM_DEFAULT_TARGET_TRIPLE="$musl_triple"
+make -j$MAKE_THREADS
+make DESTDIR="$butch_install_dir" install
