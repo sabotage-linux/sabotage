@@ -1,13 +1,13 @@
 [vars]
 tarball=util-linux-$(cat "$K"/util-linux.version).tar.xz
-pkgver=4
+pkgver=5
 
 [deps]
 util-linux-tarball
 termcap
 
 [build]
-patch -p1 < "$K"/util-linux-lsns.patch
+# lsns rtnetlink include is upstream since 2.38+, patch dropped
 CFLAGS="-D_GNU_SOURCE $optcflags" \
 CPPFLAGS="-include sys/sysmacros.h" \
 LDFLAGS="--static $optldflags" \
@@ -37,7 +37,7 @@ LDFLAGS="--static $optldflags" \
   --disable-asciidoc \
   --disable-bash-completion \
   --disable-makeinstall-chown \
-  ac_cv_header_linux_net_namespace_h=no
+  --disable-irqtop
 
 sed -i 's,/sbin,/bin,' config.status
 ./config.status

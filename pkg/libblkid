@@ -1,6 +1,6 @@
 [vars]
 tarball=util-linux-$(cat "$K"/util-linux.version).tar.xz
-pkgver=2
+pkgver=3
 
 [deps]
 util-linux-tarball
@@ -14,7 +14,7 @@ CFLAGS="-D_GNU_SOURCE $optcflags -include sys/sysmacros.h" LDFLAGS="-static $opt
   ./configure -C --prefix="$butch_prefix" --without-ncurses --disable-shared  \
                  --disable-nls --disable-rpath --disable-tls --disable-libuuid \
                  --disable-libmount --disable-mount --disable-losetup \
-                 --disable-cytune --disable-fsck --disable-partx \
+                 --disable-fsck --disable-partx \
                  --disable-uuidd --disable-mountpoint --disable-fallocate \
                  --disable-unshare --disable-nsenter --disable-setpriv \
                  --disable-eject --disable-agetty --disable-cramfs --disable-bfs \

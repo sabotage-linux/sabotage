@@ -1,9 +1,9 @@
 [vars]
-filesize=6114232
-sha512=ada2629b0a8e83ea83513e04f7b1ccceb3b8ab82acd119c5d8389d1abc48c92d0b591f39fb34b1fd65db3ab630f03a672a9f3dacf1a6e4f124bdb083fc1be6d7
+filesize=10729748
+sha512=3aea9ebd835b353e0c73356f0e4543ba4c3ad448e4f50a386c35cfaac81cbf45425b1a6c7552ed5673580acf2b58f8af2792f5b3019ffe478edd77c7ebf444dc
 tarball=util-linux-$(cat "$K"/util-linux.version).tar.xz
-pkgver=2
+pkgver=3
 
 [mirrors]
-http://www.kernel.org/pub/linux/utils/util-linux/v2.37/$tarball
-http://ftp.free.fr/mirrors/ftp.kernel.org/linux/utils/util-linux/v2.37/$tarball
+http://www.kernel.org/pub/linux/utils/util-linux/v2.42/$tarball
+http://ftp.free.fr/mirrors/ftp.kernel.org/linux/utils/util-linux/v2.42/$tarball
