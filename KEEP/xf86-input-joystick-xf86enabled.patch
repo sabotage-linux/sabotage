@@ -1,0 +1,29 @@
+--- a/src/jstk.c
++++ b/src/jstk.c
+@@ -125,7 +125,7 @@
+             xf86Msg(X_WARNING, "JOYSTICK: Read failed. Deactivating device.\n");
+ 
+             if (pInfo->fd >= 0)
+-                RemoveEnabledDevice(pInfo->fd);
++                xf86RemoveEnabledDevice(pInfo);
+             return;
+         }
+ 
+@@ -392,7 +392,7 @@
+         if (jstkOpenDevice(priv, FALSE) != -1) {
+             pJstk->public.on = TRUE;
+             pInfo->fd = priv->fd;
+-            AddEnabledDevice(pInfo->fd);
++            xf86AddEnabledDevice(pInfo);
+         } else return !Success;
+         break;
+ 
+@@ -415,7 +415,7 @@
+         }
+ 
+         if (pInfo->fd >= 0)
+-            RemoveEnabledDevice(pInfo->fd);
++            xf86RemoveEnabledDevice(pInfo);
+         pInfo->fd = -1;
+         if (priv->close_proc)
+             priv->close_proc(priv);
