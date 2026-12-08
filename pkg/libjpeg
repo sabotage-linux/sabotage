@@ -1,21 +1,11 @@
-[mirrors]
-http://www.ijg.org/files/jpegsrc.v9d.tar.gz
-
 [vars]
-filesize=1030917
-sha512=c64d3ee269367351211c077a64b2395f2cfa49b9f8257fae62fa1851dc77933a44b436d8c70ceb52b73a5bedff6dbe560cc5d6e3ed5f2997d724e2ede9582bc3
-tarball=jpegsrc.v9d.rev3.tar.gz
-pkgver=3
-tardir=jpeg-9d
+pkgver=1
 
-[build]
-cp -f "$K"/config.sub .
-[ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine)"
-CFLAGS="$optcflags" LDFLAGS="$optldflags" \
-  ./configure --prefix="$butch_prefix" \
-    --disable-dso --enable-shared --with-pic $xconfflags
+[deps.libjpeg.default]
+libjpeg-turbo
 
-make -j$MAKE_THREADS
-make DESTDIR="$butch_install_dir" install
+[deps.libjpeg.turbo]
+libjpeg-turbo
 
+[deps.libjpeg.original]
+libjpeg-original
