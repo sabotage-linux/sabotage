@@ -1,0 +1,39 @@
+--- a/src/intel/shaders/meson.build
++++ b/src/intel/shaders/meson.build
+@@ -40,26 +40,18 @@
+                      ]
+ intel_shaders = []
+ intel_shaders_headers = []
++# sabotage: use prebuilt intel_gfx*_shaders.spv from the
++# mesa2628-intel-shaders-tarball pack instead of building
++# mesa_clc (needs LLVM). pack is unpacked into the build dir
++# by the package recipe as intel_gfx<gen>_shaders.spv next to
++# this meson.build at configure time via fs.copyfile below.
++# regeneration is documented in REGENERATE.txt in that tarball.
+ foreach gen : intel_shaders_gens
+-  intel_shaders_spv = custom_target(
+-    input : intel_shader_files,
+-    output : 'intel_gfx@0@_shaders.spv'.format(gen[0]),
+-    command : [
+-      prog_mesa_clc,
+-      intel_shader_files, '-o', '@OUTPUT@', '--depfile', '@DEPFILE@', '--',
+-      '-Wno-initializer-overrides',
+-      '-DGFX_VERx10=@0@'.format(gen[0]),
+-      '-I' + join_paths(meson.current_source_dir(), '.'),
+-      '-I' + join_paths(dir_source_root, 'src/compiler/libcl'),
+-      '-I' + join_paths(dir_source_root, 'src'),
+-      '-I' + join_paths(dir_source_root, 'src/intel'),
+-      '-I' + join_paths(meson.project_build_root(), 'src/intel'),
+-      '-I' + join_paths(dir_source_root, 'src/intel/genxml'),
+-      cl_args,
+-    ],
+-    depends : [gen_cl_xml_pack, intel_dev_wa_src],
+-    depfile : 'intel_gfx@0@_shaders.spv.d'.format(gen[0]),
++  fs.copyfile(
++    join_paths(meson.current_source_dir(), 'intel_gfx@0@_shaders.spv'.format(gen[0])),
++    'intel_gfx@0@_shaders.spv'.format(gen[0]),
+   )
++  intel_shaders_spv = files('intel_gfx@0@_shaders.spv'.format(gen[0]))
+ 
+   _intel_shaders = custom_target(
+     input : intel_shaders_spv,

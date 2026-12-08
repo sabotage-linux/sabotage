@@ -1,0 +1,104 @@
+[mirrors]
+http://ftp.barfooze.de/pub/sabotage/tarballs/mesa-26.2.8-intel-shaders.tar.xz
+
+[vars]
+filesize=211216
+sha512=e8a78cd27e3a5b8302a6e9a0e827a76edde9665667b31f2f903e318efdd834e48925c2da130679479d57615db28b550f678e3f43d7cbd6e75562b770393ed9b6
+pkgver=1
+desc='prebuilt intel vulkan/iris .cl shaders for mesa 26.2.8'
+
+# mesa 26.2.8 intel precompiled shaders. this package is a
+# generated blob, not a build. the .spv files inside were
+# produced on an openSUSE Tumbleweed host with clang23 and
+# llvm-spirv from spirv-llvm-translator, using the exact
+# recipe documented in REGENERATE.txt inside the tarball.
+# summary so it is visible without unpacking:
+#   zypper install clang23 clang23-devel llvm23 llvm23-devel \
+#     spirv-tools spirv-tools-devel spirv-llvm-translator \
+#     libLLVMSPIRVLib-devel glslang-devel python3-mako
+#   # translator must match clang major (23): libLLVMSPIRVLib23
+
+[docs]
+mesa 26.2.8 intel shader regeneration (official scripts only)
+==============================================================
+
+No sabotage driver scripts exist for this. The two code
+generators are official mesa scripts inside mesa-26.2.8.tar.xz:
+
+  src/intel/genxml/gen_pack_header.py
+  src/intel/dev/gen_wa_helpers.py
+
+Everything else is clang -cc1, llvm-spirv, and spirv-link driven
+by the lists in the official meson.build files. Verified on
+2026-12-09 from ONE tree (no split copies): gen80 and blorp
+outputs are bit-identical to the shipped pack.
+
+Host requirements:
+  clang 23.x and matching spirv-llvm-translator (libLLVMSPIRVLib23),
+  spirv-tools, python3 with mako (sabotage python3-mako or distro).
+
+Steps, all from a fresh unpack of mesa-26.2.8.tar.xz:
+
+1. GENXML cl pack headers. Symbols list comes from
+   genX_cl_included_symbols in src/intel/genxml/meson.build.
+   Run for every .xml in that directory (18 files, _rt included):
+
+     for xml in src/intel/genxml/*.xml; do
+       python3 src/intel/genxml/gen_pack_header.py "$xml" \
+         --engines=render,blitter,compute --opencl --repack \
+         --include-symbols <symbols> \
+         > build/genxml/$(basename "$xml" .xml)_cl_pack.h
+     done
+
+2. Workaround headers (needs mako):
+
+     python3 src/intel/dev/gen_wa_helpers.py \
+       src/intel/dev/mesa_defs.json build/dev/intel_wa.h build/dev/intel_wa.c
+
+3. Per gen in 80 90 110 120 125 200 300 350, per .cl file in
+   src/intel/shaders/meson.build intel_shader_files:
+
+     clang -cc1 -triple spirv64-unknown-unknown -O0 \
+       -D __OPENCL_VERSION__=200 -D HAVE___BUILTIN_FFS \
+       -D HAVE___BUILTIN_CLZ -D GFX_VERx10=<gen> -DNDEBUG \
+       -cl-std=cl2.0 -fdeclare-opencl-builtins -fgnu89-inline \
+       -fno-builtin-memset -Wno-initializer-overrides \
+       -include /usr/lib64/clang/23/include/opencl-c-base.h \
+       -emit-llvm-bc -o <file>.bc -x cl <file>.cl \
+       -I src/intel/shaders -I src/compiler/libcl -I src \
+       -I src/intel -I build -I build/src/intel \
+       -I src/intel/genxml
+
+   Do not pass -discard-value-names (vtn_bindgen2 needs OpName
+   params). Use -cc1 directly, not the clang driver (the driver
+   appends spirv-link, which rejects bitcode). The -D and
+   -Wno-initializer-overrides flags are the official cl_args
+   plus the shaders meson.build additions.
+
+4. llvm-spirv <file>.bc -spirv-max-version=1.6 -o <file>.spv
+
+5. spirv-link --create-library --allow-partial-linkage \
+     --allow-pointer-mismatch --use-highest-version \
+     <per-file .spv> -o intel_gfx<gen>_shaders.spv
+
+6. Blorp: same route for the single TU
+   src/intel/blorp/blorp_shaders.cl (no GFX_VERx10), then
+   spirv-link --create-library as in step 5. The link step is
+   required; plain llvm-spirv output differs. spirv-val passes.
+
+7. Pack deterministically:
+
+     tar --sort=name --owner=0 --group=0 --numeric-owner \
+       --mtime=@315532800 -cJf mesa-26.2.8-intel-shaders.tar.xz \
+       REGENERATE.txt intel_gfx*_shaders.spv blorp_shaders.spv
+
+Expected sha512 (check after step 5, before packing):
+  intel_gfx80_shaders.spv  33353f8899e8c91c769193922a80db12a271cad1b5665f799e6c5102055a8f43bc3fc8a281973b77f546693328d0ad80fc90dc991df0ca54b291868270d7daf2
+  blorp_shaders.spv        abe4ce14aa187e16e55bd2e0094eea96c47eeb20e2466501cafa426faea30bf1e5ef700a7ee50570e644e98e1073974041100ff170a6fbdc6d123c31075452c9
+
+Notes:
+- spirv-val warns on the OpenCL printf format in dgc_debug.cl.
+  mesa_clc does not validate either. Warning is expected.
+- REGENERATE.txt inside the shipped tarball predates this README.
+  Its blorp addendum omits the spirv-link step and its step 1
+  text splits the _rt files out; the steps above supersede it.

@@ -1,0 +1,30 @@
+--- a/src/intel/blorp/meson.build
++++ b/src/intel/blorp/meson.build
+@@ -5,21 +5,13 @@
+   'blorp_shaders.cl',
+ )
+ 
+-blorp_shaders_spv = custom_target(
+-  input : blorp_shader_files,
+-  output : 'blorp_shaders.spv',
+-  command : [
+-    prog_mesa_clc, '-o', '@OUTPUT@', '--depfile', '@DEPFILE@',
+-    blorp_shader_files, '--',
+-    '-I' + join_paths(meson.project_source_root(), 'include'),
+-    '-I' + join_paths(meson.project_source_root(), 'src/compiler/libcl'),
+-    '-I' + join_paths(meson.project_source_root(), 'src'),
+-    '-I' + join_paths(meson.current_source_dir(), '.'),
+-    cl_args,
+-    ],
+-  depends : [gen_cl_xml_pack],
+-  depfile : 'blorp_shaders.h.d',
++# sabotage: use prebuilt blorp_shaders.spv from the
++# mesa2628-intel-shaders-tarball pack, same as intel/shaders.
++fs.copyfile(
++  join_paths(meson.current_source_dir(), 'blorp_shaders.spv'),
++  'blorp_shaders.spv',
+ )
++blorp_shaders_spv = files('blorp_shaders.spv')
+ 
+ blorp_shaders = custom_target(
+   input : blorp_shaders_spv,
