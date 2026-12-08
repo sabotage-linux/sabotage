@@ -4,6 +4,7 @@ http://sourceforge.net/projects/pyqt/files/PyQt4/PyQt-4.10.2/PyQt-x11-gpl-4.10.2
 [vars]
 filesize=11280941
 sha512=6600b87e55f5a8fa0e41549f08d7639baec3ac9ffe14d6b141d808b14f672676abf872a48a300491a9b24eb5a14299f636a71bda246bb63cdb38d5afcd64b6d1
+pkgver=1
 
 [deps]
 python
@@ -11,7 +12,16 @@ python-sip
 qt4
 
 [build]
-QMAKESPEC=/opt/qt4/mkspecs/linux-g\+\+/ python ./configure.py \
+# qt4 tools are *4 now, bare qmake/moc are free names and must
+# not be picked up. pass qmake4 explicitly (-q) and override
+# the MOC macro configure.py derives as QT_INSTALL_BINS/moc.
+# QMAKESPEC used to hardcode /opt/qt4/... staging. qt4 mkspecs
+# sit at the prefix root and relocate does not link top-level
+# dirs, so the relocated path is /mkspecs (farm link from the
+# qt4 install step). $butch_staging_dir would be /opt here.
+QMAKESPEC="$butch_root_dir$butch_prefix"/mkspecs/linux-g++/ python ./configure.py \
+  -q qmake4 \
+  MOC="$butch_root_dir$butch_prefix"/bin/moc4 \
   --confirm-license \
   --bindir="$butch_prefix"/bin \
   --sipdir="$butch_prefix"/share/python-sip \
