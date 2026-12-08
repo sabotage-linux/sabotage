@@ -1,12 +1,13 @@
 [mirrors]
-http://distfiles.macports.org/file/file-5.38.tar.gz
-ftp://ftp.astron.com/pub/file/file-5.38.tar.gz
-http://dbg.download.sourcemage.org/fallback/file-5.38.tar.gz
+https://www.astron.com/pub/file/file-5.48.tar.gz
+http://distfiles.macports.org/file/file-5.48.tar.gz
 
 [vars]
-filesize=932528
-sha512=9eeeba69cbc9f0c00a0bdf9eaf60c73a4a709e797068f109d85c1ef2a19c8b0e012ecd73714f03cbb1770dfa717e8a661ad746b644cc030cafbfb1f7aac35a40
-pkgver=7
+filesize=2693209
+sha512=9672504f9473e41ed047bb019f1a003965b3f12e16b77d090e819e094805e42d66d07582402eb9df6be98932161ee6a014a549dbcca9cef10c236b0a3a71a642
+pkgver=8
+tarball=file-5.48.tar.gz
+tardir=file-5.48
 desc='analyzes files and often outputs helpful information'
 
 [build]
