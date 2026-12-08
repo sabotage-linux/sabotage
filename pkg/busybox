@@ -1,10 +1,10 @@
 [mirrors]
-https://busybox.net/downloads/busybox-1.33.0.tar.bz2
+https://busybox.net/downloads/busybox-1.38.0.tar.bz2
 
 [vars]
-filesize=2448841
-sha512=20f8f5197c5cbc8b244f69d82d6628066296c7306a9736ee1344cb555882854412cf7f264490f9a735251c139b9621004f48e972d06ef2623a3c99278f8e765a
-pkgver=9
+filesize=2695723
+sha512=ba3866f0a9ceabafe8c4d43afaf031bc5554742903b3d08e59a8592351dc09c6e091bb0cd2852b3ed1e79e841de871bac4dc48d9bb1cef9309c3f8495aba0d00
+pkgver=10
 no_unlink=1
 
 [deps]
@@ -28,10 +28,16 @@ dopatch() {
 	"$PATCH" -p1 < "$1"
 }
 
+# sabotage patches first: build system allnoconfig semantics,
+# blowfish passwords, unicode printable, rootless ping is
+# alpine 0022 below (same fix, theirs now). then alpine
+# aports bugfixes that apply clean to 1.38 and are not
+# alpine-specific (locations, openrc, utmps, tests skipped).
 dopatch "$K"/busybox-1.28-break-build-system.patch
 dopatch "$K"/busybox-blowfish.patch
 dopatch "$K"/busybox-libbb-make-unicode-printable.patch
-dopatch "$K"/busybox-ping.patch
+dopatch "$K"/busybox-wget-libressl-verify.patch
+for ap in "$K"/busybox-alpine-*.patch; do dopatch "$ap"; done
 
 #__inline seems to get activated when -std=gnu99 is used, causing havoc
 sed -i 's,__inline,,' ./scripts/kconfig/zconf.hash.c_shipped

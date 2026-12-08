@@ -1,0 +1,29 @@
+--- a/networking/wget.c	2024-09-26 14:33:40.000000000 +0000
++++ b/networking/wget.c	2026-12-08 16:02:22.929118868 +0000
+@@ -726,17 +726,18 @@
+ 			*argp++ = (char*)servername;    //[6]
+ 		}
+ 		if (!(option_mask32 & WGET_OPT_NO_CHECK_CERT)) {
+-			/* Abort on bad server certificate */
++			/* Abort on bad server certificate.
++			 * sabotage patch: openssl is LibreSSL here,
++			 * its s_client has no -verify_hostname or
++			 * -verify_ip (OpenSSL-only options) and exits
++			 * with a usage error, killing every https
++			 * download. chain validation via -verify
++			 * plus -verify_return_error stays. hostname
++			 * matching is lost, same as the internal TLS
++			 * fallback which does no validation at all. */
+ 			*argp++ = (char*)"-verify";              //[7]
+ 			*argp++ = (char*)"100";                  //[8]
+ 			*argp++ = (char*)"-verify_return_error"; //[9]
+-			if (!is_ip_address(servername)) {
+-				*argp++ = (char*)"-verify_hostname"; //[10]
+-				*argp++ = (char*)servername;         //[11]
+-			} else {
+-				*argp++ = (char*)"-verify_ip"; //[10]
+-				*argp++ = (char*)host;         //[11]
+-			}
+ 		}
+ 		//[12] (or earlier) is NULL terminator
+ 

@@ -1,6 +1,17 @@
---- busybox-1.33.0.org/networking/ping.c
-+++ busybox-1.33.0/networking/ping.c
-@@ -170,6 +170,7 @@
+From ddb8d9a9d050e892a58259c821daf536f9e1ee57 Mon Sep 17 00:00:00 2001
+From: Natanael Copa <ncopa@alpinelinux.org>
+Date: Tue, 29 Mar 2016 09:23:08 +0200
+Subject: [PATCH] ping: make ping work without root privileges
+
+---
+ networking/ping.c | 115 +++++++++++++++++++++++++++++++++++++---------
+ 1 file changed, 94 insertions(+), 21 deletions(-)
+
+diff --git a/networking/ping.c b/networking/ping.c
+index b7e6955a9..dab5101c7 100644
+--- a/networking/ping.c
++++ b/networking/ping.c
+@@ -208,6 +208,7 @@ enum {
  	pingsock = 0,
  };
  
@@ -8,7 +19,7 @@
  static void
  #if ENABLE_PING6
  create_icmp_socket(len_and_sockaddr *lsa)
-@@ -186,9 +187,23 @@
+@@ -224,9 +225,23 @@ create_icmp_socket(void)
  #endif
  		sock = socket(AF_INET, SOCK_RAW, 1); /* 1 == ICMP */
  	if (sock < 0) {
@@ -30,12 +41,12 @@
 +			sock = socket(AF_INET, SOCK_DGRAM, 1); /* 1 == ICMP */
 +		if (sock < 0)
 +#endif
-+		bb_simple_perror_msg_and_die(bb_msg_perm_denied_are_you_root);
++		bb_simple_error_msg_and_die(bb_msg_perm_denied_are_you_root);
 +		using_dgram = 1;
  	}
  
  	xmove_fd(sock, pingsock);
-@@ -241,12 +256,14 @@
+@@ -279,10 +294,12 @@ static void ping4(len_and_sockaddr *lsa)
  				bb_simple_perror_msg("recvfrom");
  			continue;
  		}
@@ -46,16 +57,12 @@
 +				struct iphdr *iphdr = (struct iphdr *) G.packet;
  
 -			pkt = (struct icmp *) (G.packet + (iphdr->ihl << 2));	/* skip ip hdr */
--			if (pkt->icmp_id != G.myid)
--				continue; /* not our ping */
 +				pkt = (struct icmp *) (G.packet + (iphdr->ihl << 2));	/* skip ip hdr */
-+				if (pkt->icmp_id != G.myid)
-+					continue; /* not our ping */
 +			} else pkt = (struct icmp *) G.packet;
+ 			if (pkt->icmp_id != G.myid)
+ 				continue; /* not our ping */
  			if (pkt->icmp_type == ICMP_ECHOREPLY)
- 				break;
- 		}
-@@ -653,19 +670,21 @@
+@@ -691,19 +708,21 @@ static void unpack_tail(int sz, uint32_t *tp,
  }
  static int unpack4(char *buf, int sz, struct sockaddr_in *from)
  {
@@ -83,7 +90,7 @@
  	if (icmppkt->icmp_id != myid)
  		return 0;				/* not our ping */
  
-@@ -677,7 +696,7 @@
+@@ -715,7 +734,7 @@ static int unpack4(char *buf, int sz, struct sockaddr_in *from)
  			tp = (uint32_t *) icmppkt->icmp_data;
  		unpack_tail(sz, tp,
  			inet_ntoa(*(struct in_addr *) &from->sin_addr.s_addr),
@@ -92,7 +99,7 @@
  		return 1;
  	}
  	if (icmppkt->icmp_type != ICMP_ECHO) {
-@@ -727,11 +746,31 @@
+@@ -765,11 +784,31 @@ static void ping4(len_and_sockaddr *lsa)
  	int sockopt;
  
  	pingaddr.sin = lsa->u.sin;
@@ -125,7 +132,7 @@
  	}
  
  	/* enable broadcast pings */
-@@ -748,6 +787,15 @@
+@@ -786,6 +825,15 @@ static void ping4(len_and_sockaddr *lsa)
  		setsockopt_int(pingsock, IPPROTO_IP, IP_MULTICAST_TTL, opt_ttl);
  	}
  
@@ -141,7 +148,7 @@
  	signal(SIGINT, print_stats_and_exit);
  
  	/* start the ping's going ... */
-@@ -785,10 +833,33 @@
+@@ -823,10 +871,33 @@ static void ping6(len_and_sockaddr *lsa)
  	char control_buf[CMSG_SPACE(36)];
  
  	pingaddr.sin6 = lsa->u.sin6;
@@ -149,34 +156,34 @@
 +	if (source_lsa && !using_dgram)
  		xbind(pingsock, &source_lsa->u.sa, source_lsa->len);
 +	else if(using_dgram) {
-+                struct sockaddr_in6 sa = {0};
-+                socklen_t sl;
- 
-+                sa.sin6_family = AF_INET6;
-+                sa.sin6_port = 0;
++		struct sockaddr_in6 sa = {0};
++		socklen_t sl;
++
++		sa.sin6_family = AF_INET6;
++		sa.sin6_port = 0;
 +		if(source_lsa) {
 +			memcpy(&sa.sin6_addr, &source_lsa->u.sin6.sin6_addr, sizeof(struct in6_addr));
 +		}
-+                sl = sizeof(sa);
++		sl = sizeof(sa);
 +
-+                if (bind(pingsock, (struct sockaddr *) &sa, sl) == -1) {
-+                        perror("bind");
-+                        exit(2);
-+                }
++		if (bind(pingsock, (struct sockaddr *) &sa, sl) == -1) {
++			perror("bind");
++			exit(2);
++		}
 +
-+                if (getsockname(pingsock, (struct sockaddr *) &sa, &sl) == -1) {
-+                        perror("getsockname");
-+                        exit(2);
-+                }
-+                myid = sa.sin6_port;
++		if (getsockname(pingsock, (struct sockaddr *) &sa, &sl) == -1) {
++			perror("getsockname");
++			exit(2);
++		}
++		myid = sa.sin6_port;
 +	}
-+
+ 
  #ifdef ICMP6_FILTER
 +	if(!using_dgram)
  	{
  		struct icmp6_filter filt;
  		if (!(option_mask32 & OPT_VERBOSE)) {
-@@ -934,12 +1005,14 @@
+@@ -972,12 +1043,14 @@ static int common_ping_main(int opt, char **argv)
  		interval = INT_MAX/1000000;
  	G.interval_us = interval * 1000000;
  
@@ -186,7 +193,7 @@
 -	 * *not* from busybox, idents may collide. Follow the convention:
 -	 */
 -	myid = htons(myid);
-+	if(!using_dgram) {
++	if (!using_dgram) {
 +		myid = (uint16_t) getpid();
 +		/* we can use native-endian ident, but other Unix ping/traceroute
 +		 * utils use *big-endian pid*, and e.g. traceroute on our machine may be
