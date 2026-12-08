@@ -9,7 +9,7 @@ desc='tool to switch 3G USB modems from storage to modem mode'
 
 [deps]
 usb-modeswitch-data
-libusbx
+libusb
 
 [build]
 cd jim/autosetup

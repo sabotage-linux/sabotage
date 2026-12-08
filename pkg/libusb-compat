@@ -8,7 +8,7 @@ pkgver=1
 desc='compatibility layer for old stuff still using the libusb 0.1 api'
 
 [deps]
-libusbx
+libusb
 
 [build]
 [ -n "$CROSS_COMPILE" ] && \

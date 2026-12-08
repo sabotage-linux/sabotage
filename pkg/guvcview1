@@ -8,7 +8,7 @@ sha512=c5d266eb0165eab0973b78ad527bf7806dc1e77d8a4e8d318c613acfaf764677c7a560156
 [deps]
 gtk+2
 libv4l2
-libusbx
+libusb
 portaudio
 
 [build]

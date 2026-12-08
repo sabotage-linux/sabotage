@@ -7,7 +7,7 @@ sha512=b671008388d6a552e71066fec46429bc7f6639e8eac41113bcbba5a56212b78be31fcf049
 
 [deps]
 libelf
-libusbx
+libusb
 
 [deps.host]
 bison

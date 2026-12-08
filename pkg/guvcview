@@ -8,7 +8,7 @@ sha512=b3877f00f4caf224eac2010f62e1c3d575b94f84cd0a8da7a5f1df6c851384c7a9e356de9
 [deps]
 gtk+3
 libv4l2
-libusbx
+libusb
 portaudio
 perl5-XML-Parser
 

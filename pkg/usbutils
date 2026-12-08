@@ -1,26 +1,27 @@
 [mirrors]
-http://ftp.be.debian.org/pub/linux/utils/usb/usbutils/usbutils-009.tar.xz
-ftp://www.kernel.org/pub/linux/utils/usb/usbutils/usbutils-009.tar.xz
-http://www.kernel.org/pub/linux/utils/usb/usbutils/usbutils-009.tar.xz
+https://cdn.kernel.org/pub/linux/utils/usb/usbutils/usbutils-020.tar.xz
 
 [vars]
-filesize=309608
-sha512=e5936a42615690c13e618655fc5eb4f414d9a84f85b860eaeb3bcf737258e05d299b09d1c5388d50c718626036ec8cac5d670ad567ceadfaab85f401f0744a8a
-pkgver=2
+filesize=149560
+sha512=61234ddd4f45dca4b33eb9d0babf09d82a3ddb3f02e7eec2709487a126951de626ca82af20809e75410e7f06875a6a83ad42ee65959686c58e9a9d73d11c14af
+pkgver=3
+tarball=usbutils-020.tar.xz
+tardir=usbutils-020
+desc='usb utilities, lsusb and usbhid-dump'
 
 [deps]
-libusbx
+libusb
+libudev
+
+[deps.host]
+pkg-config
+samurai
+muon
 
 [build]
-[ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine) \
-  --with-sysroot=$butch_root_dir"
-
-CFLAGS="$optcflags" \
-LDFLAGS="$optldflags" \
-  ./configure --prefix="$butch_prefix" $xconfflags \
-  --sbindir="$butch_prefix"/bin
-make -j$MAKE_THREADS
-make DESTDIR="$butch_install_dir" install
-dest="$butch_install_dir""$butch_prefix"
-
+# 020 is meson-only upstream, no configure any more.
+# muon setup from the build dir, prefix via -D.
+mkdir -p build && cd build
+muon setup -Dprefix="$butch_prefix" ..
+samu -j $MAKE_THREADS
+DESTDIR="$butch_install_dir" muon install
