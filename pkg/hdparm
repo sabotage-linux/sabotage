@@ -1,9 +1,12 @@
-[vars]
-filesize=130277
-sha512=5b8908a762d892c403406da4798202bed95f035396e3c49f04da910fa53a6b442a7d7c9cb1e5d786d7c8c5a1b681c8d1db10f1bd8dad09600a6f3811fbf8afb7
-
 [mirrors]
-http://downloads.sourceforge.net/hdparm/hdparm-9.48.tar.gz
+http://downloads.sourceforge.net/hdparm/hdparm-9.65.tar.gz
+
+[vars]
+pkgver=2
+tarball=hdparm-9.65.tar.gz
+tardir=hdparm-9.65
+filesize=140425
+sha512=4ffc8902b90cee10d68af8ddb9f3b9454d523ecd49cdaaed254b4d7a999462a8ad5ec1bb5d7684b09fefa41b5941ab533b167dad290003b51c795a633ca88913
 
 [deps]
 
