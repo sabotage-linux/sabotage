@@ -1,12 +1,24 @@
 [mirrors]
-http://daniel-baumann.ch/files/software/dosfstools/dosfstools-3.0.24.tar.xz
+https://github.com/dosfstools/dosfstools/releases/download/v4.2/dosfstools-4.2.tar.gz
 
 [vars]
-filesize=78148
-sha512=9e75e3868f42d4cb404998e8a0cd7d3bc7fe4fc0cf68559644c960fe73e7f0eb67c26ff169085c9e1858e5402efed813b883a5f3682aea29e4d0fc9c9142a006
+filesize=320917
+sha512=3cc0808edb4432428df8a67da4bb314fd1f27adc4a05754c1a492091741a7b6875ebd9f6a509cc4c5ad85643fc40395b6e0cadee548b25cc439cc9b725980156
+pkgver=2
+tarball=dosfstools-4.2.tar.gz
+tardir=dosfstools-4.2
+desc='dosfstools utilities for FAT filesystems'
 
 [build]
-patch -p0 < "$K"/dosfstools-loff_and_BLOCK_SIZE.patch
-make CFLAGS="-D_GNU_SOURCE $optcflags" LDFLAGS="$optldflags -static" \
-  PREFIX="$butch_prefix" DESTDIR="$butch_install_dir" \
-  SBINDIR="$butch_prefix/bin" -j$MAKE_THREADS all install
+# loff/BLOCK_SIZE patch dropped: upstream 4.2 has the
+# fcntl includes and uses off_t directly.
+[ -n "$CROSS_COMPILE" ] && \
+  xconfflags="--host=$($CC -dumpmachine)"
+
+CFLAGS="-D_GNU_SOURCE $optcflags" LDFLAGS="$optldflags -static" \
+  ./configure --prefix="$butch_prefix" \
+    --sbindir="$butch_prefix"/bin $xconfflags \
+    --disable-utf16
+
+make -j$MAKE_THREADS
+make DESTDIR="$butch_install_dir" install
