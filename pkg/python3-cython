@@ -1,0 +1,19 @@
+[mirrors]
+https://files.pythonhosted.org/packages/18/40/7b17cd866158238db704965da1b5849af261dbad393ea3ac966f934b2d39/cython-3.1.2.tar.gz
+
+[vars]
+filesize=3184825
+sha512=c674027dae58377ea71d8d8b15601e6e0c80435807603251e685608218805fef2e6eac4bbebd3c50c319cd7da660ff9ce1a6daeb673eb40ce70bbfe7f0069600
+pkgver=1
+tarball=Cython-3.1.2.tar.gz
+tardir=cython-3.1.2
+desc='cython compiler, needed to build python3-yaml libyaml bindings'
+
+[deps]
+python3
+
+[deps.host]
+python3-setuptools
+
+[build]
+python3 -m pip install --no-index --no-build-isolation --no-deps --prefix="$butch_prefix" --root="$butch_install_dir" .

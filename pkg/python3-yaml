@@ -4,7 +4,7 @@ https://files.pythonhosted.org/packages/76/b8/c0b780928e2fb1c87e9e375818c6f121da
 [vars]
 filesize=136336
 sha512=4fc671c8e952cc5d5bb08c3123bdeca035417c30a3bdb5b8f945d6bd48029d50ddaa48d8ff1d87307a461fc706ffe0cccc048093b65c9398fd2f5ffefee9b708
-pkgver=1
+pkgver=2
 tarball=pyyaml-6.0.4.tar.gz
 tardir=pyyaml-6.0.4
 desc='pyyaml library, build dep of mesa'
@@ -15,6 +15,7 @@ libyaml
 
 [deps.host]
 python3-setuptools
+python3-cython
 
 [build]
-python3 -m pip install --no-index --no-build-isolation --no-deps --prefix="$butch_prefix" --root="$butch_install_dir" .
+python3 -m pip install --ignore-installed --no-index --no-build-isolation --no-deps --prefix="$butch_prefix" --root="$butch_install_dir" .
