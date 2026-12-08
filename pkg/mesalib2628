@@ -1,0 +1,95 @@
+[mirrors]
+https://archive.mesa3d.org/mesa-26.2.8.tar.xz
+
+[vars]
+filesize=68811796
+sha512=5161492b96fcc2085a50d8a62db4e0ff5c2aeb9d50fdf9ffb4950052078dbea3d1e1bd0e17dd692dc93ec9645e18d0949fec52b2d5c6a0d1fe4ed39f813b409b
+pkgver=1
+tarball=mesa-26.2.8.tar.xz
+tardir=mesa-26.2.8
+desc='mesa 26.2.8 vulkan intel/amd and gallium iris/crocus/nouveau/virgl, no llvm, intel shaders prebuilt'
+
+[deps]
+libdrm
+libudev
+expat
+zlib
+zstd
+libx11
+libxcb
+libxext
+libxfixes
+libxdamage
+libxshmfence
+libxxf86vm
+libxrandr
+glproto
+presentproto
+dri2proto
+dri3proto
+fixesproto
+damageproto
+xcb-util-wm
+libva
+mesa2628-intel-shaders-tarball
+
+[deps.host]
+muon
+samurai
+pkg-config
+python3
+python3-mako
+python3-yaml
+flex
+bison
+glslang
+vulkan-headers
+
+[build]
+patch -p1 < "$K"/mesa2628-no-clc.patch
+patch -p1 < "$K"/mesa2628-intel-shaders-prebuilt.patch
+patch -p1 < "$K"/mesa2628-blorp-prebuilt.patch
+patch -p1 < "$K"/mesa2628-jay-predication-u8.patch
+tar xf "$C"/mesa-26.2.8-intel-shaders.tar.xz -C src/intel/shaders
+cp src/intel/shaders/blorp_shaders.spv src/intel/blorp/
+export PATH="$butch_root_dir$butch_prefix/bin:$PATH"
+CFLAGS="-D_GNU_SOURCE $optcflags" CXXFLAGS="$optcflags" LDFLAGS="$optldflags" \
+muon meson setup build \
+  -Dprefix="${butch_prefix:-/}" \
+  -Dbuildtype=release \
+  -Dplatforms=x11 \
+  -Dgallium-drivers=iris,crocus,nouveau,virgl \
+  -Dvulkan-drivers=intel,amd \
+  -Dvulkan-layers= \
+  -Dintel-rt=disabled \
+  -Dvideo-codecs=all_free \
+  -Dgallium-va=enabled \
+  -Dgallium-rusticl=false \
+  -Dllvm=disabled \
+  -Damd-use-llvm=false \
+  -Ddraw-use-llvm=false \
+  -Dmesa-clc=auto \
+  -Dspirv-tools=disabled \
+  -Dgles1=disabled \
+  -Dgles2=enabled \
+  -Dopengl=true \
+  -Degl=enabled \
+  -Dglx=dri \
+  -Dgbm=enabled \
+  -Dglvnd=disabled \
+  -Dvalgrind=disabled \
+  -Dlibunwind=disabled \
+  -Dlmsensors=disabled \
+  -Dbuild-tests=false \
+  -Dtools=glsl \
+  -Dhtml-docs=disabled \
+  -Dselinux=false \
+  -Dzstd=enabled \
+  -Dexpat=enabled \
+  -Dxmlconfig=disabled \
+  -Ddisplay-info=disabled \
+  -Dperfetto=false \
+  -Ddatasources=
+
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install

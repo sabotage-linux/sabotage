@@ -1,0 +1,30 @@
+--- a/src/intel/compiler/jay/jay_ir.h
++++ b/src/intel/compiler/jay/jay_ir.h
+@@ -518,7 +518,9 @@
+    return jay_base_type(t) == JAY_TYPE_F || jay_base_type(t) == JAY_TYPE_BF;
+ }
+ 
+-enum jay_predication : uint8_t {
++/* sabotage: C23 fixed-underlying-type enum needs gcc >= 13.
++ * keep the u8 storage with an unnamed enum for the values. */
++enum {
+    /** No predication. */
+    JAY_NOT_PREDICATED = 0,
+ 
+@@ -531,6 +533,7 @@
+    /** Predicated with 1 default value. Used pre-RA. */
+    JAY_PREDICATED_DEFAULT = 2,
+ };
++typedef uint8_t jay_predication;
+ 
+ /**
+  * Representation of a shader instruction in the Jay IR.
+@@ -592,7 +595,7 @@
+    bool decrement_dep:1;
+    uint8_t padding   :1;
+ 
+-   enum jay_predication predication;
++   jay_predication predication;
+    gen_condition conditional_mod;
+ 
+    jay_def cond_flag; /**< conditional flag */

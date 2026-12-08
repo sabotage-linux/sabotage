@@ -1,0 +1,18 @@
+--- a/meson.build
++++ b/meson.build
+@@ -968,7 +968,13 @@
+   # Even with mesa-clc already built, rusticl still needs clc.
+   with_clc = with_gallium_rusticl
+ else
+-  with_clc = get_option('mesa-clc') != 'auto' or \
++  # sabotage: mesa-clc combo has no 'disabled' choice and auto
++  # turns clc on for iris/intel_vk precomp users, which forces
++  # LLVM. gate strictly on == 'enabled' so auto means off here.
++  # drivers_clc/driver_using_cl dropped for the same reason:
++  # intel shaders now come from the prebuilt pack, other
++  # clc users are not in our driver set.
++  with_clc = get_option('mesa-clc') == 'enabled' or \
+              with_microsoft_clc or \
+-             with_drivers_clc or with_driver_using_cl
++             with_gallium_rusticl
+ endif
