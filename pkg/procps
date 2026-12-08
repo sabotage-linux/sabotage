@@ -1,15 +1,20 @@
 [mirrors]
-http://downloads.sourceforge.net/project/procps-ng/Production/procps-ng-3.3.15.tar.xz
+https://downloads.sourceforge.net/project/procps-ng/Production/procps-ng-4.0.7.tar.xz
 
 [vars]
-filesize=904416
-sha512=bc83ccc1941e7be8266588fdfbba17e2424b30163a215873ee6dee96215d66249f5d5e46fec2278d030b42bd7599861c4878360042dacec4c221ce411453747c
-pkgver=2
+filesize=1588352
+sha512=8c4cd796af9edcf027661b7f97a02f47d8c96c732b334f5943278780026e774ab490ae0a836ee67d2624f0762510f4098fec23e13f405c2263a1ee1a17edf35e
+pkgver=3
+tarball=procps-ng-4.0.7.tar.xz
+tardir=procps-ng-4.0.7
 desc='process monitoring command line utilities using information from /proc'
 uchkurl=http://ftp.de.debian.org/debian/pool/main/p/procps/
 
 [deps]
 curses
+
+[deps.host]
+pkg-config
 
 [build]
 [ -n "$CROSS_COMPILE" ] && \
