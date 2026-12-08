@@ -1,10 +1,10 @@
 [mirrors]
-http://dri.freedesktop.org/libdrm/libdrm-2.4.100.tar.bz2
+https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz
 
 [vars]
-filesize=855793
-sha512=4d3a5556e650872944af52f49de395e0ce8ac9ac58530e39a34413e94dc56c231ee71b8b8de9fb944263515a922b3ebbf7ddfebeaaa91543c2604f9bcf561247
-pkgver=4
+filesize=437244
+sha512=ef2abddea59d1e93c83a48de920431b839ab50d6071ef4da3cf126e7d64ba7b235f2e34e1169d49ad9de2937a0a18acd66bb8d324b067239b1136e0ddbe792a1
+pkgver=5
 
 [deps]
 kernel-headers
@@ -13,14 +13,31 @@ libpthread-stubs
 
 [deps.host]
 pkg-config
+muon
+samurai
 
 [build]
 sed -i 's/drm_private uint32_t nouveau_debug/extern drm_private uint32_t nouveau_debug/' nouveau/private.h
 
-[ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine) --with-sysroot=$butch_root_dir"
+mkdir -p build
 CFLAGS="-D_GNU_SOURCE $optcflags -include sys/sysmacros.h" LDFLAGS="$optldflags" \
-  ./configure -C --prefix="$butch_prefix" $xconfflags \
-  --disable-cairo-tests
-make V=1 -j$MAKE_THREADS
-make DESTDIR="$butch_install_dir" install
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D tests=false \
+  -D cairo-tests=disabled \
+  -D intel=enabled \
+  -D nouveau=enabled \
+  -D amdgpu=enabled \
+  -D radeon=enabled \
+  -D freedreno=disabled \
+  -D vc4=disabled \
+  -D etnaviv=disabled \
+  -D exynos=disabled \
+  -D omap=disabled \
+  -D tegra=disabled \
+  -D vmwgfx=disabled \
+  build
+
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
