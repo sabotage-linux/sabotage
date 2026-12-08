@@ -1,0 +1,26 @@
+[mirrors]
+https://www.x.org/releases/individual/proto/xorgproto-2025.1.tar.xz
+
+[vars]
+filesize=766932
+sha512=dbbee3aa1bc62721d64309e1d98807d403609d8129944b2e23e48f95d30c6448718c2842362994d67647908645bafc757c710070c5dcdca96d191fd2689d023a
+pkgver=1
+tarball=xorgproto-2025.1.tar.xz
+tardir=xorgproto-2025.1
+desc='xorg protocol headers, unified package replacing the split protos'
+
+[deps.host]
+muon
+samurai
+pkg-config
+
+[build]
+mkdir -p build
+muon setup \
+  -D prefix="${butch_prefix:-/}" \
+  -D buildtype=release \
+  -D datadir=lib \
+  build
+
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
