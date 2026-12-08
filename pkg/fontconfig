@@ -4,7 +4,7 @@ https://www.freedesktop.org/software/fontconfig/release/fontconfig-2.16.0.tar.xz
 [vars]
 filesize=1294156
 sha512=90b5c39e5eadc56a9fbddd69b2a6eaa6bf9ee5cda003091b0896e66f87f3c1be8ab4442f54d20fca7232d72f60d9578f5e5ba3f376e39b64b8a2aa7b8f13b062
-pkgver=7
+pkgver=8
 
 [deps.host]
 muon
@@ -30,6 +30,7 @@ muon setup \
   -D nls=disabled \
   -D tests=disabled \
   -D tools=enabled \
+  -D default_library=both \
   build
 
 samu -v -j $MAKE_THREADS -C build
