@@ -10,3 +10,6 @@ mesalib-standard
 [deps.mesalib.radeon]
 mesalib-radeon
 
+[deps.mesalib.2628]
+mesalib2628
+

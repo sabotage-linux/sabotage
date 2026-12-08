@@ -1,75 +1,79 @@
 [mirrors]
-https://www.x.org/releases/individual/xserver/xorg-server-1.18.4.tar.bz2
+https://xorg.freedesktop.org/archive/individual/xserver/xorg-server-21.1.26.tar.xz
 
 [vars]
-filesize=6009508
-sha512=2055948caa1437547ea823a70d8b24584b65338bb9f1bbf75e3ad7fd60ec9684378facaffa05b7ce496d904213cd192085a43ba889a1476d5fbc813b7e41b56b
-pkgver=4
+filesize=5091024
+sha512=dbf13bcfc3f6bcc0d2ad201d993003d0f4e583f1eae8e39f9a4c13418ac1ce459ba3f1f79a060b98f6731839048e1962b2f03e6aaf1b03b3fa83bdfc01eddd86
+pkgver=5
+desc='xorg-server with in-tree modesetting'
 
 [deps]
 util-macros
 pixman
-xorg-proto-headers
-xorg-libraries
+xorgproto
 libxkbfile
 freetype
 libfontenc
 libxau
 libxdmcp
-libxfont
-mesalib
+libxfont2
+libxcvt
+font-util
+mesalib2628
 libressl
 libnettle
+libudev
+libdrm
+libepoxy
+libxshmfence
+libpciaccess
+
+[deps.host]
+muon
+samurai
+pkg-config
+xkbcomp
 
 [build]
-printf "all:\n\ttrue\n\ninstall:\n\ttrue\n\n" > test/Makefile.in
-sed -i 's/termio.h/termios.h/' hw/xfree86/os-support/xf86_OSlib.h
-patch -p0 < "$K"/xorg-server-musl-arm.patch
-patch -p1 < "$K"/xorg-server-gcc5.patch
-patch -p1 < "$K"/xorg-server-modesetting-drm.patch
-patch -p1 < "$K"/xorg-server-pci.patch
-patch -p1 < "$K"/xorg-server-cve-2020-14347.patch
+CFLAGS="-D_GNU_SOURCE $optcflags" CXXFLAGS="$optcflags" LDFLAGS="$optldflags" \
+muon meson setup build \
+  -Dprefix="${butch_prefix:-/}" \
+  -Dbuildtype=release \
+  -Dxorg=true \
+  -Dglamor=true \
+  -Dxephyr=false \
+  -Dxnest=false \
+  -Dxwin=false \
+  -Dxquartz=false \
+  -Dxvfb=true \
+  -Dsystemd_logind=false \
+  -Dhal=false \
+  -Dudev=true \
+  -Dudev_kms=true \
+  -Dint10=x86emu \
+  -Ddri1=false \
+  -Ddri2=true \
+  -Ddri3=true \
+  -Ddocs=false \
+  -Ddevel-docs=false \
+  -Dsecure-rpc=false
 
-[ -n "$CROSS_COMPILE" ] && \
-  xconfflags="--host=$($CC -dumpmachine) \
-  --with-sysroot=$butch_root_dir"
+# muon splits a duplicate -pthread from the gl pkgconfig
+# cflags into a bogus trailing -pth token on glx targets.
+# drop it, harmless leftover, upstream meson is unaffected.
+sed -i 's/-pthread -pth /-pthread /g; s/ -pth / /g' build/build.ninja
 
-LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib -Wl,-z,lazy" \
-CPPFLAGS="-D__gid_t=gid_t -D__uid_t=uid_t -DNOFILES_MAX=256 -D_GNU_SOURCE \
-          -I$butch_root_dir$butch_prefix/include/pixman-1" \
-CFLAGS=" $optcflags -include sys/sysmacros.h -Wno-array-bounds" \
-  ./configure -C --prefix="$butch_prefix" \
-    --localstatedir=/var \
-    --enable-kdrive --enable-kdrive-evdev $xconfflags \
-    --enable-aiglx \
-    --enable-composite \
-    --enable-dri \
-    --enable-dri2 \
-    --enable-config-udev \
-    --enable-glx-tls \
-    --enable-xfbdev \
-    --enable-xnest \
-    --enable-xorg \
-    --enable-xres \
-    --enable-xv \
-    --disable-config-hal \
-    --disable-dmx \
-    --disable-tslib \
-    --disable-systemd-logind \
-    --disable-xephyr
-make V=1 -j$MAKE_THREADS
-make DESTDIR="$butch_install_dir" install
+samu -v -j $MAKE_THREADS -C build
+DESTDIR="$butch_install_dir" muon -C build install
 
-# make /etc/X11 a symlink to /share/X11, so the config can be found easily
+#copy our hacky X launcher script to /bin...
 dest="${butch_install_dir}"
 mkdir -p "$dest"/etc
 ln -s ..${butch_prefix}/share/X11 "$dest"/etc/
 
-#copy our hacky X launcher script to /bin...
+# FIXME starting X as non-root needs suid bit on the "server"
 dest="${butch_install_dir}${butch_prefix}"
 install -Dm 755 "$K"/X "$dest"/bin/X
-
-# FIXME starting X as non-root needs suid bit on the "server"
 for i in Xfbdev Xorg ; do
 	[ -e "$dest"/bin/"$i" ] && chmod +s "$dest"/bin/"$i"
 done
