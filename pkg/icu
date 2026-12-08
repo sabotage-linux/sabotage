@@ -1,22 +1,22 @@
 [mirrors]
-https://github.com/unicode-org/icu/releases/download/release-59-1/icu4c-59_1-src.tgz
+https://github.com/unicode-org/icu/releases/download/release-79.1/icu4c-79.1-sources.tgz
 
 [vars]
-filesize=22706578
-sha512=9348aa68d72a74cd1f26588c30c80eee1b48800a26930d7eb0749390fd65f7930ee8843058b6a6dd5f265e79054fef661e807ded16a1ad691cbc5ebc5ab944c4
-pkgver=2
+filesize=28162455
+sha512=9098adf9ba7fbe11d92963415cc80bf09de39ce1372414dbc2561e5f8ef57479a9fe4b6f7abc61911e4659e5953be987c459297d29e61b064d1931a16195a973
+pkgver=3
 tardir=icu
 
 [deps]
 
 [build]
 cd source
-# https://git.alpinelinux.org/cgit/aports/tree/main/icu/APKBUILD#n37
-sed -i -e 's,DU_HAVE_STRTOD_L=1,DU_HAVE_STRTOD_L=0,' configure
 # https://bugs.icu-project.org/trac/ticket/6102
-for x in ARFLAGS CFLAGS CPPFLAGS CXXFLAGS FFLAGS LDFLAGS; do
-	sed -i -e "/^${x} =.*/s:@${x}@::" "config/Makefile.inc.in" \
-		|| return 1
+# newer icu only still has the @ARFLAGS@ placeholder left in
+# Makefile.inc.in, the DU_HAVE_STRTOD_L hack from 59.1 is gone.
+for x in ARFLAGS; do
+	sed -i -e "/^${x} =.*/s:@${x}@::" -e "/^${x} :=.*/s:@${x}@::" "config/Makefile.inc.in" \
+		|| true
 done
 cd ..
 
