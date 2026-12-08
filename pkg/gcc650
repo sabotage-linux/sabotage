@@ -137,7 +137,7 @@ extrainst=
 && cp -f "$C"/ecj-"$ECJ_VERSION".jar ./ecj.jar
 
 extralibs=--disable-libgomp
-if [ "$option_openmp" = 1 ] ; then
+if [ "$option_openmp" = 1 ] || [ "$gcc_major" -ge 10 ] ; then
   extralibs=--enable-libgomp
   extrainst="install-target-libgomp $extrainst"
 fi
