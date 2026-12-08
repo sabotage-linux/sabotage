@@ -4,7 +4,7 @@ https://downloads.sourceforge.net/project/terminus-font/terminus-font-4.40/termi
 [vars]
 filesize=558440
 sha512=843da1f51e37d48ae88c88def965ed96c2236c183fb596705290a96eba41256a02197a298439b83913eb7679b32c2a8f44dd04de031be4db56285efd3d4c6900
-pkgver=1
+pkgver=2
 desc='x11 bitmap font, bigger than the default one'
 
 [deps.host]
@@ -25,3 +25,13 @@ make DESTDIR="$butch_install_dir" install
 # don't forget to run mkfontdir /share/fonts/terminus/ and put
 # xset fp+ /share/fonts/terminus/ into your /etc/xinitrc
 
+# post-install hook, see KEEP/bin/butch-hooks. Runs mkfontdir and fc-cache -f.
+mkdir -p "$butch_install_dir/var/lib/butch-hooks/x11-font-terminus"
+cat > "$butch_install_dir/var/lib/butch-hooks/x11-font-terminus/post-install.sh" <<'HOOK'
+#!/bin/sh
+# bitmap dir needs fonts.dir for the X server,
+# fontconfig learns it via fc-cache too.
+mkfontdir /share/fonts/terminus
+fc-cache -f
+HOOK
+chmod +x "$butch_install_dir/var/lib/butch-hooks/x11-font-terminus/post-install.sh"

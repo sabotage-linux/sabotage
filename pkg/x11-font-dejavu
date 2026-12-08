@@ -2,6 +2,7 @@
 http://download.sourceforge.net/dejavu/dejavu-fonts-ttf-2.33.tar.bz2
 
 [vars]
+pkgver=2
 filesize=4881324
 sha512=67cb905c62f264267326f824be60c7a9f1d880ccc44b7ebc4acefe0f5ea4e89e82d3ad506e4cd588e8e070fe1418414b6be2dcde68f3be0f7f37d90ad4608376
 
@@ -21,3 +22,13 @@ for x in *.conf; do
   ln -s ../../.."$butch_prefix"/share/fontconfig/conf.avail/$x "$confddir/"
 done
 cd ..
+
+# post-install hook, see KEEP/bin/butch-hooks. Runs fc-cache -f, fonts are useless unindexed.
+mkdir -p "$butch_install_dir/var/lib/butch-hooks/x11-font-dejavu"
+cat > "$butch_install_dir/var/lib/butch-hooks/x11-font-dejavu/post-install.sh" <<'HOOK'
+#!/bin/sh
+# fontconfig cache must know about new font files.
+# fc-cache is provided by the fontconfig package.
+fc-cache -f
+HOOK
+chmod +x "$butch_install_dir/var/lib/butch-hooks/x11-font-dejavu/post-install.sh"

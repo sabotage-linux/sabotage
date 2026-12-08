@@ -4,7 +4,7 @@ http://nikolas.us.to/jmkfonts/jmk-x11-fonts-3.0.tar.gz
 [vars]
 filesize=624357
 sha512=7a99689be59eaf50742932ce27c8b41a99d10076adf9c2990e11745a873eec610257d50e844f8380658d340cf821724d459dc9b6b189666180596f2bf255957f
-pkgver=1
+pkgver=2
 
 [deps.host]
 bdftopcf
@@ -18,3 +18,13 @@ dest="$butch_install_dir""$butch_prefix"
 fontsdest="$dest"/share/fonts/jmk
 xmkmf
 make INSTALL_DIR="$fontsdest" install
+
+# post-install hook, see KEEP/bin/butch-hooks. Runs fc-cache -f.
+mkdir -p "$butch_install_dir/var/lib/butch-hooks/x11-font-jmk"
+cat > "$butch_install_dir/var/lib/butch-hooks/x11-font-jmk/post-install.sh" <<'HOOK'
+#!/bin/sh
+# fonts.dir comes with the install, fontconfig
+# cache is the live part.
+fc-cache -f
+HOOK
+chmod +x "$butch_install_dir/var/lib/butch-hooks/x11-font-jmk/post-install.sh"

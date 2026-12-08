@@ -6,7 +6,7 @@ filesize=50964
 sha512=e08d589cc55d9c63cdff7f20b456430502fb6132129d7b95d71600410619adffc6cc359c5ed2e5349fd4a1eb6f84d97f86f1d9d3a2fb19b1350e138863236f3e
 tarball=cmvnd-fonts-e237278.tar.gz
 tardir=cmvnd-fonts-e237278
-pkgver=2
+pkgver=3
 
 [deps.host]
 bdftopcf
@@ -21,3 +21,13 @@ bdftopcf -o "$fontsdest"/lemon.pcf lemon.bdf
 bdftopcf -o "$fontsdest"/uushi.pcf uushi.bdf
 mkfontdir "$fontsdest"
 mkfontscale "$fontsdest"
+
+# post-install hook, see KEEP/bin/butch-hooks. Runs fc-cache -f.
+mkdir -p "$butch_install_dir/var/lib/butch-hooks/x11-font-cmvnd"
+cat > "$butch_install_dir/var/lib/butch-hooks/x11-font-cmvnd/post-install.sh" <<'HOOK'
+#!/bin/sh
+# fonts.dir/scale are built at compile time here,
+# only the fontconfig cache needs the live pass.
+fc-cache -f
+HOOK
+chmod +x "$butch_install_dir/var/lib/butch-hooks/x11-font-cmvnd/post-install.sh"

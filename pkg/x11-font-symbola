@@ -4,7 +4,7 @@ http://users.teilar.gr/~g1951d/Symbola.zip
 [vars]
 filesize=3163061
 sha512=96057c9dbf8a1ab48323d49f727dc00eb8ab66a60e4037b622280d6b84a2c692129e174994a36683ba78bee43e2a2096c4d87ac5c350be78f4d8d6cd7218a528
-pkgver=2
+pkgver=3
 desc='truetype unicode charactes'
 
 [deps]
@@ -14,3 +14,13 @@ fontsdir="$butch_install_dir""$butch_prefix"/share/fonts/symbola
 
 mkdir -p "$fontsdir"
 mv *.ttf "$fontsdir"
+
+# post-install hook, see KEEP/bin/butch-hooks. Runs fc-cache -f, fonts are useless unindexed.
+mkdir -p "$butch_install_dir/var/lib/butch-hooks/x11-font-symbola"
+cat > "$butch_install_dir/var/lib/butch-hooks/x11-font-symbola/post-install.sh" <<'HOOK'
+#!/bin/sh
+# fontconfig cache must know about new font files.
+# fc-cache is provided by the fontconfig package.
+fc-cache -f
+HOOK
+chmod +x "$butch_install_dir/var/lib/butch-hooks/x11-font-symbola/post-install.sh"
