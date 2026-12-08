@@ -20,6 +20,7 @@ libblkid
 
 [build]
 patch -p1 < "$K"/btrfs-progs-fallthru.patch
+patch -p1 < "$K"/btrfs-progs-inode-includes.patch
 
 [ -n "$CROSS_COMPILE" ] && \
   xconfflags="--host=$($CC -dumpmachine) \

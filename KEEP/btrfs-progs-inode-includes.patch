@@ -1,0 +1,16 @@
+--- a/convert/source-ext2.h
++++ b/convert/source-ext2.h
+@@ -24,6 +24,13 @@
+ #include <ext2fs/ext2fs.h>
+ #include "convert/source-fs.h"
+ 
++/* e2fsprogs >= 1.47.2 defines EXT4_EPOCH_MASK itself, so
++ * configure no longer provides the inode_includes fallback
++ * macro. e2fsprogs calls it ext2fs_inode_includes. */
++#ifndef inode_includes
++# define inode_includes ext2fs_inode_includes
++#endif
++
+ struct btrfs_inode_item;
+ struct btrfs_root;
+ struct btrfs_trans_handle;
