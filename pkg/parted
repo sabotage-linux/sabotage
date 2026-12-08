@@ -1,21 +1,27 @@
 [vars]
-filesize=1655244
-sha512=4e37dbdd6f5032c9ebfec43704f6882379597d038167b9c4d04053efa083c68a705196713864451fa9e11d32777e16c68982877945c5efd9ea5f8252cb20e1c4
+pkgver=2
+tarball=parted-3.8.tar.xz
+tardir=parted-3.8
+filesize=2042100
+sha512=b1f669bfce41cfe1ce3678d19ee7c78db4c4b8ffccf02491b30289a52983be44aeb4f3a3f541817472fb7dede657d1d523393a29384835fbc25cdf7c2eba6dc2
 
 [mirrors]
-http://ftp.gnu.org/gnu/parted/parted-3.2.tar.xz
+https://ftp.gnu.org/gnu/parted/parted-3.8.tar.xz
 
 [deps]
 libdevmapper
 libuuid
 
 [build]
-patch -p1 < "$K"/parted-3.2-xfs.patch
+# xfs patch dropped: fcntl include is upstream in 3.8.
 [ -n "$CROSS_COMPILE" ] && \
   xconfflags="--host=$($CC -dumpmachine|sed 's/musl/gnu/') \
   --with-sysroot=$butch_root_dir"
 
-CFLAGS="-D_GNU_SOURCE -Dloff_t=off_t $optcflags -include sys/sysmacros.h" \
+# UUID_STR_LEN comes from util-linux uuid.h upstream.
+# sabotage libuuid is e2fsprogs, which lacks it. 37 is the
+# fixed unparsed length, define it here.
+CFLAGS="-D_GNU_SOURCE -Dloff_t=off_t -DUUID_STR_LEN=37 $optcflags -include sys/sysmacros.h" \
 LDFLAGS="$optldflags" \
   ./configure -C --prefix="$butch_prefix" $xconfflags \
   --sbindir="$butch_prefix"/bin \
