@@ -63,6 +63,7 @@ usage() {
 
 	pack [--method] <package> # create a binary archive of <package>
 	unpack <filename>         # install binary archive <filename> created with pack
+	hooks [package ...]      # run pending post-install hooks (--force to redo)
 	builddeps <package>       # build and install dependencies of package
 	packapp <package>         # packs rarely used app for smaller storage
 
@@ -101,6 +102,7 @@ case $1 in
 	get) shift ; set -- get "$@";;
 	pack) shift; prog=butch-pack;;
 	unpack) shift; prog=butch-unpack;;
+	hooks) shift; prog=butch-hooks;;
 	packapp) shift; prog=butch-packapp;;
 	genfilelist) shift; prog=butch-genfilelist;;
 	builddeps) shift; prog=butch-builddeps;;

@@ -493,6 +493,17 @@ if $have_files ; then
 		printf "%s: done\n" "$(timestamp)"
 	fi
 
+	# post-install hooks: cache generators and similar global
+	# state. runner self-gates on prereqs (inside rootfs as
+	# root, native), --auto skips silently otherwise. the
+	# cross-copy pending case is finished with "butch hooks"
+	# inside the target rootfs.
+	if test -x "$K"/bin/butch-hooks; then
+		if ! "$K"/bin/butch-hooks --auto "$butch_package_name"; then
+			printf "warning: post-install hooks for %s failed\n" "$butch_package_name" >&2
+		fi
+	fi
+
 	if $butch_do_create_tarball ; then
 		(
 		mkdir -p "$butch_pack_dest" && cd "$butch_pack_dest" && \

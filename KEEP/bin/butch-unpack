@@ -71,4 +71,7 @@ $BINDIR/butch relink "$pkg"
 sed -i '/^'"$pkg"' /d' "$BUTCHDB" || true
 print_pkg_and_ver >> "$BUTCHDB"
 $butch_do_filelists && $BINDIR/butch genfilelist "$pkg"
+if test -x "$BINDIR/butch-hooks"; then
+	"$BINDIR/butch-hooks" --auto "$pkg" || echo "warning: post-install hooks for $pkg failed" >&2
+fi
 echo "successfully installed $pkg"

@@ -43,5 +43,6 @@ fi
 fl="$butch_filelists"/"$pkg".txt
 rm -f "$fl"
 sed -i '/^'"$pkg"' /d' "$BUTCHDB" || true
+rm -rf "$R/var/lib/butch-hooks/$pkg"
 
 done

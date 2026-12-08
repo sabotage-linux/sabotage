@@ -1,0 +1,119 @@
+#!/bin/sh
+# butch-hooks: run pending post-install hooks of installed packages.
+#
+# Hook scripts live in staging, installed by recipes to
+#   $butch_install_dir/var/lib/butch-hooks/<pkg>/post-install.sh
+# Relocate copies var/ into the rootfs (existing files are
+# not overwritten), the copy there is for inspection only.
+# This runner always executes the STAGING copy, it is the
+# current one after every install, rebuild or unpack.
+#
+# State lives only in the rootfs, never in staging, never
+# in a pack: /var/lib/butch-hooks/<pkg>/post-install.done
+# mirrors the hook name with a .done extension and holds
+# the pkgver integer from butch.db at run time. Pending
+# means state missing or pkgver differs. Per-package,
+# per-hook-kind files allow more kinds later without a
+# registry change.
+#
+# Prereqs: R empty after normalisation (standing inside
+# the target rootfs, the cross-copy case included) and
+# uid 0. Failed prereq: silent skip in --auto mode (build
+# template and unpack call this way), named error and
+# exit 1 for manual runs.
+#
+# Hook failure never fails a package install. It warns,
+# writes no state, and the hook stays pending for the
+# next trigger or manual "butch hooks" run.
+
+usage() {
+	echo "usage: $0 [--auto] [--force] [package ...]" >&2
+	echo "  no args: run all pending hooks of installed packages" >&2
+	echo "  --auto:  silent when prereqs are unmet (build/unpack)" >&2
+	echo "  --force: run even when state matches current pkgver" >&2
+	exit 1
+}
+
+auto=false
+force=false
+pkgs=""
+for a in "$@"; do
+	case "$a" in
+	--auto) auto=true ;;
+	--force) force=true ;;
+	--help|-h) usage ;;
+	-*) echo "butch-hooks: unknown option $a" >&2; usage ;;
+	*) pkgs="$pkgs $a" ;;
+	esac
+done
+
+fail_prereq() {
+	if $auto; then
+		exit 0
+	fi
+	echo "butch-hooks: $1" >&2
+	exit 1
+}
+
+# R normalisation mirrors butch-relocate: "/" means inside.
+[ "$R" = "/" ] && R=
+[ -n "$R" ] && fail_prereq "not inside the rootfs (R=$R set): enter the target rootfs first, then run butch hooks"
+if [ "$(id -u 2>/dev/null)" != "0" ]; then
+	fail_prereq "not running as root (uid $(id -u 2>/dev/null))"
+fi
+
+# S comes from config in wrapper/template contexts. In a
+# bare build-env it may be unset while R and BUTCHDB are
+# already correct, do not hard-fail on that.
+if [ -z "$S" ] && [ -n "$CONFIG" ] && [ -e "$CONFIG" ]; then
+	. "$CONFIG"
+fi
+[ "$R" = "/" ] && R="" 
+[ -z "$butch_staging_dir" ] && butch_staging_dir=/opt
+[ -z "$BUTCHDB" ] && BUTCHDB=$R/var/lib/butch.db
+[ -e "$BUTCHDB" ] || fail_prereq "no butch database at $BUTCHDB, not a butch rootfs"
+
+statedir=$R/var/lib/butch-hooks
+mkdir -p "$statedir" 2>/dev/null || fail_prereq "cannot create $statedir"
+
+pkgver_of() {
+	awk -v p="$1" '$1 == p { print $2; exit }' "$BUTCHDB"
+}
+
+run_one_pkg() {
+	pkg=$1
+	ver=$(pkgver_of "$pkg")
+	[ -n "$ver" ] || return 0
+	hookdir=$R$butch_staging_dir/$pkg/var/lib/butch-hooks/$pkg
+	[ -d "$hookdir" ] || return 0
+	for hook in "$hookdir"/*.sh; do
+		[ -e "$hook" ] || continue
+		base=$(basename "$hook" .sh)
+		state=$statedir/$pkg/$base.done
+		if ! $force && [ -e "$state" ] && [ "$(cat "$state" 2>/dev/null)" = "$ver" ]; then
+			continue
+		fi
+		printf "%s: running post-install hook %s/%s...\n" "$(date '+%Y-%m-%d %H:%M:%S')" "$pkg" "$base"
+		if sh "$hook"; then
+			mkdir -p "$statedir/$pkg"
+			printf "%s\n" "$ver" > "$state"
+			printf "%s: hook %s/%s done\n" "$(date '+%Y-%m-%d %H:%M:%S')" "$pkg" "$base"
+		else
+			echo "WARNING: post-install hook $pkg/$base failed, left pending" >&2
+			rc=1
+		fi
+	done
+}
+
+rc=0
+if [ -n "$pkgs" ]; then
+	for p in $pkgs; do
+		run_one_pkg "$p"
+	done
+else
+	while read -r pname pver; do
+		[ -n "$pname" ] || continue
+		run_one_pkg "$pname"
+	done < "$BUTCHDB"
+fi
+exit $rc
