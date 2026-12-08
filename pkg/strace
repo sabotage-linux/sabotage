@@ -1,10 +1,10 @@
 [mirrors]
-https://strace.io/files/7.0/strace-7.0.tar.xz
+https://strace.io/files/7.3/strace-7.3.tar.xz
 
 [vars]
-pkgver=2
-filesize=2764808
-sha512=52a2d1a32caf622cdd7bb471b9e215bbb1ed33c9dd2afc1bb2d4bc69b68c01e6850223753ec7fbade33d33537268632a30cd15ffad37c7eb63e803e47a2fe020
+pkgver=3
+filesize=2928960
+sha512=177f6de73ba731cba4e71ea8407e663d8f96a4bd59b6aeba4db9b57c55b438d4b764b5f694ec4011e867ba70c55f75cecf6747b0afd0311aa4f23fc51a5351f6
 desc='display system calls (and parameters) of arbitrary programs for debugging'
 
 [deps]
