@@ -4,7 +4,7 @@ http://www.bennewitz.com/bluefish/stable/source/bluefish-2.2.12.tar.bz2
 [vars]
 filesize=4180228
 sha512=f0eb6496d371db8a9b4aee33ddf67e5e87bcc86ff283704cac115be7f00609b1ccbd47ff2d8f8b0bc30f234a339069cc1f7cb1f8809d97f94f0b0e09e4f16754
-pkgver=3
+pkgver=4
 desc="GTK+ code editor with syntax highlighting, tabs... focus on web dev"
 
 [deps]
@@ -22,7 +22,20 @@ CPPFLAGS="-D_GNU_SOURCE" CFLAGS="$optcflags" CXXFLAGS="$optcflags" \
 LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
   ./configure -C --prefix="$butch_prefix" --disable-nls $xconfflags \
     --disable-python \
-    --with-gtk2
+    --with-gtk2 \
+    --disable-update-databases
 
 make V=1 -j$MAKE_THREADS
 make DESTDIR="$butch_install_dir" install
+
+
+# post-install hook, see KEEP/bin/butch-hooks. the upstream
+# install-data-hook runs update-mime-database into DESTDIR,
+# which farms a staging mime.cache over the global one.
+# disabled above, regenerate the real rootfs cache here.
+mkdir -p "$butch_install_dir/var/lib/butch-hooks/bluefish"
+cat > "$butch_install_dir/var/lib/butch-hooks/bluefish/post-install.sh" <<'HOOK'
+#!/bin/sh
+update-mime-database /share/mime
+HOOK
+chmod +x "$butch_install_dir/var/lib/butch-hooks/bluefish/post-install.sh"

@@ -4,7 +4,7 @@ http://freedesktop.org/~hadess/shared-mime-info-1.7.tar.xz
 [vars]
 filesize=582172
 sha512=008745fe23cf751d2fd7f701ffdaaf22eff2c2e37b77455b94c26c718839f681654577035330f740429c862b8060939f9932f313b452ac885bf811dacce3eb78
-pkgver=2
+pkgver=3
 
 [deps]
 glib
@@ -33,5 +33,20 @@ make DESTDIR="$butch_install_dir" install
 dest="$butch_install_dir""$butch_prefix"
 mkdir -p "$dest"/lib/pkgconfig
 mv "$dest"/share/pkgconfig/* "$dest"/lib/pkgconfig/
+# staging mime.cache must not be farmed over the global
+# one. the post-install hook regenerates it as a real
+# file in the rootfs. same for every cache generator.
+rm -f "$dest"/share/mime/mime.cache
 rm -rf "$dest"/share/pkgconfig
 
+# post-install hook, see KEEP/bin/butch-hooks. Runs update-mime-database.
+mkdir -p "$butch_install_dir/var/lib/butch-hooks/shared-mime-info"
+cat > "$butch_install_dir/var/lib/butch-hooks/shared-mime-info/post-install.sh" <<'HOOK'
+#!/bin/sh
+# rebuild mimeinfo.cache from the xml data. the mime
+# db here is global state in /share/mime. every package
+# dropping xml there wants this to have run, incl. the
+# bluefish package family that ships its own mime xml.
+update-mime-database /share/mime
+HOOK
+chmod +x "$butch_install_dir/var/lib/butch-hooks/shared-mime-info/post-install.sh"

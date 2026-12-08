@@ -4,7 +4,7 @@ https://github.com/eudev-project/eudev/releases/download/v3.3.2/eudev-3.3.2.tar.
 [vars]
 filesize=6223499
 sha512=b0ec84678993fac77bbc0920c6b4e1ffc7c1fc8792ad796215a81c4ce59e3315a03ca80ffe4f7228adbdb379714435bcb2feba6ebd9e021b0addfc1fc1178816
-pkgver=3
+pkgver=4
 tarball=eudev-3.3.2.tar.gz
 tardir=eudev-3.3.2
 desc='udev daemon and tools, gentoo eudev fork of systemd-udev'
@@ -74,3 +74,13 @@ if test -d "$dest"/share/pkgconfig; then
   mv "$dest"/share/pkgconfig/* "$dest"/lib/pkgconfig/
   rm -rf "$dest"/share/pkgconfig
 fi
+
+# post-install hook, see KEEP/bin/butch-hooks. Runs udevadm hwdb -u.
+mkdir -p "$butch_install_dir/var/lib/butch-hooks/eudev"
+cat > "$butch_install_dir/var/lib/butch-hooks/eudev/post-install.sh" <<'HOOK'
+#!/bin/sh
+# regenerate the compiled hwdb from /lib/udev/hwdb.d.
+# rules with IMPORT builtin hwdb need hwdb.bin.
+udevadm hwdb -u
+HOOK
+chmod +x "$butch_install_dir/var/lib/butch-hooks/eudev/post-install.sh"

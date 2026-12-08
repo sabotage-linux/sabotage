@@ -4,7 +4,7 @@ https://www.freedesktop.org/software/fontconfig/release/fontconfig-2.16.0.tar.xz
 [vars]
 filesize=1294156
 sha512=90b5c39e5eadc56a9fbddd69b2a6eaa6bf9ee5cda003091b0896e66f87f3c1be8ab4442f54d20fca7232d72f60d9578f5e5ba3f376e39b64b8a2aa7b8f13b062
-pkgver=8
+pkgver=9
 
 [deps.host]
 muon
@@ -42,3 +42,13 @@ DESTDIR="$butch_install_dir" muon -C build install
    ln -sf ../../.."$butch_prefix"/share/fontconfig/conf.avail/$x ./
   done
 )
+
+# post-install hook, see KEEP/bin/butch-hooks. Runs fc-cache -f.
+mkdir -p "$butch_install_dir/var/lib/butch-hooks/fontconfig"
+cat > "$butch_install_dir/var/lib/butch-hooks/fontconfig/post-install.sh" <<'HOOK'
+#!/bin/sh
+# rebuild the fontconfig cache. recipes never did this
+# at build time, fonts appeared only after a manual run.
+fc-cache -f
+HOOK
+chmod +x "$butch_install_dir/var/lib/butch-hooks/fontconfig/post-install.sh"
