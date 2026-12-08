@@ -1,10 +1,10 @@
 [mirrors]
-http://cdn.kernel.org/pub/software/utils/pciutils/pciutils-3.5.6.tar.xz
+https://cdn.kernel.org/pub/software/utils/pciutils/pciutils-3.15.0.tar.xz
 
 [vars]
-filesize=328256
-sha512=e3ede8051de6911a63eb3f60d684996845d7f02e32f02f2e5c5b91f6b27f5a59b8c9662cb42e28de70517684e539f7f8a26da30a69f5be1b66fb49a17dc2b6f4
-pkgver=6
+filesize=529756
+sha512=5869372d4e19730e5c634490aed7379c8b5d461e9e745d7bc67495dc9e51dfe3a432ef594a9d67df1ac466ac1e91548aa432252d9263b116bdada5398a05fd97
+pkgver=7
 
 [deps]
 libc
@@ -12,14 +12,15 @@ kmod
 xz
 
 [build]
-patch -p1 < "$K"/pciutils-pread.patch
+# pread patch dropped: lib/pread.h gone in 3.15, pread
+# is used directly and _GNU_SOURCE exposes it on musl.
 
-make CFLAGS="-D_GNU_SOURCE -DHAVE_PREAD $optcflags" LDFLAGS="$optldflags -llzma" \
+make CFLAGS="-D_GNU_SOURCE $optcflags" LDFLAGS="$optldflags -llzma" \
   PREFIX="$butch_prefix" SBINDIR="$butch_prefix"/bin \
   DESTDIR="$butch_install_dir" CC="$CC" STRIP= \
   HOST=$($CC -dumpmachine) \
   -j$MAKE_THREADS all install
-make CFLAGS="-D_GNU_SOURCE -DHAVE_PREAD $optcflags" LDFLAGS="$optldflags -llzma" \
+make CFLAGS="-D_GNU_SOURCE $optcflags" LDFLAGS="$optldflags -llzma" \
   PREFIX="$butch_prefix" SBINDIR="$butch_prefix"/bin \
   DESTDIR="$butch_install_dir" CC="$CC" STRIP= \
   HOST=$($CC -dumpmachine) \
