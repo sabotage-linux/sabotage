@@ -1,0 +1,322 @@
+--- /dev/null
++++ b/shim/qapi/error.h
+@@ -0,0 +1,15 @@
++/* virtiofsd standalone shim: qapi/error.h
++ * minimal Error type: message string, freed on report. */
++#ifndef QAPI_ERROR_H
++#define QAPI_ERROR_H
++
++#include "qemu/osdep.h"
++
++typedef struct Error {
++    char *msg;
++} Error;
++
++void error_setg(Error **errp, const char *fmt, ...);
++void error_report_err(Error *err);
++
++#endif
+--- /dev/null
++++ b/shim/qemu-version.h
+@@ -0,0 +1,13 @@
++/* virtiofsd standalone: qemu-version.h
++ * source is qemu 7.2.0 tools/virtiofsd, last C release. */
++#ifndef QEMU_VERSION_H
++#define QEMU_VERSION_H
++
++#define QEMU_VERSION "7.2.0"
++#define QEMU_VERSION_MAJOR 7
++#define QEMU_VERSION_MINOR 2
++#define QEMU_VERSION_MICRO 0
++#define QEMU_FULL_VERSION "virtiofsd 7.2.0 (standalone from qemu 7.2 C sources)"
++#define QEMU_COPYRIGHT "Copyright (c) 2018-2022 Red Hat, Inc. and/or its affiliates"
++
++#endif
+--- /dev/null
++++ b/shim/qemu/help-texts.h
+@@ -0,0 +1,9 @@
++/* virtiofsd standalone shim: qemu/help-texts.h
++ * passthrough_ll.c includes it; help text lives in the
++ * file itself (fuse_cmdline_help / fuse_lowlevel_help). */
++#ifndef QEMU_HELP_TEXTS_H
++#define QEMU_HELP_TEXTS_H
++
++#include "qemu/osdep.h"
++
++#endif
+--- /dev/null
++++ b/shim/qemu/osdep.h
+@@ -0,0 +1,65 @@
++/* virtiofsd standalone shim for qemu/osdep.h
++ * qemu 7.2 tools/virtiofsd + libvhost-user, extracted.
++ * provides the common headers qemu osdep.h pulled in. */
++#ifndef QEMU_OSDEP_H
++#define QEMU_OSDEP_H
++
++#define _GNU_SOURCE 1
++#define _FILE_OFFSET_BITS 64
++
++#include <assert.h>
++#include <ctype.h>
++#include <dirent.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <inttypes.h>
++#include <limits.h>
++#include <locale.h>
++#include <pthread.h>
++#include <signal.h>
++#include <stdarg.h>
++#include <stdbool.h>
++#include <stddef.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <strings.h>
++#include <sys/stat.h>
++#include <sys/types.h>
++#include <time.h>
++#include <unistd.h>
++
++#include <glib.h>
++#include "qemu/compiler.h"
++
++/* qemu/compiler.h bits used by the extracted sources */
++#ifndef MIN
++#define MIN(a, b) (((a) < (b)) ? (a) : (b))
++#endif
++#ifndef MAX
++#define MAX(a, b) (((a) > (b)) ? (a) : (b))
++#endif
++#ifndef ARRAY_SIZE
++#define ARRAY_SIZE(x) (sizeof(x) / sizeof((x)[0]))
++#endif
++#ifndef DIV_ROUND_UP
++#define DIV_ROUND_UP(n, d) (((n) + (d) - 1) / (d))
++#endif
++#ifndef ROUND_UP
++#define ROUND_UP(n, d) (((n) + (d) - 1) & ~((d) - 1))
++#endif
++#define QEMU_GNUC_PRINTF(fmt, expr) __attribute__((format(printf, fmt, expr)))
++#define QEMU_GNUC_FMT_ARG(fmt) __attribute__((format(printf, fmt, 0)))
++#define likely(x) __builtin_expect(!!(x), 1)
++#define unlikely(x) __builtin_expect(!!(x), 0)
++
++static inline bool qemuemu_unused_(void) { return false; }
++
++/* qemu/oslib prototypes used by helper.c / fuse_virtio.c */
++void qemu_init_exec_dir(const char *argv0);
++const char *qemu_get_local_state_dir(void);
++typedef struct Error Error;
++bool qemu_write_pidfile(const char *path, Error **errp);
++
++#endif
+--- /dev/null
++++ b/shim/qemu/sockets.h
+@@ -0,0 +1,6 @@
++#ifndef QEMU_SOCKETS_H
++#define QEMU_SOCKETS_H
++#include "qemu/osdep.h"
++#include <sys/socket.h>
++#define CONFIG_POSIX 1
++#endif
+--- /dev/null
++++ b/shim/qemu/timer.h
+@@ -0,0 +1,8 @@
++/* virtiofsd standalone shim: qemu/timer.h
++ * passthrough_ll.c includes it but uses no timer API. */
++#ifndef QEMU_TIMER_H
++#define QEMU_TIMER_H
++
++#include "qemu/osdep.h"
++
++#endif
+--- /dev/null
++++ b/shim/seccomp-stub.c
+@@ -0,0 +1,12 @@
++/* virtiofsd standalone: libseccomp not found at build time.
++ * setup_seccomp becomes a no-op warning. namespaces and
++ * capabilities still apply. */
++#include "qemu/osdep.h"
++#include "passthrough_seccomp.h"
++#include <stdio.h>
++
++void setup_seccomp(bool enable_syslog)
++{
++    (void)enable_syslog;
++    fprintf(stderr, "virtiofsd: libseccomp not available, seccomp sandbox disabled\n");
++}
+--- /dev/null
++++ b/shim/shim.c
+@@ -0,0 +1,107 @@
++/* virtiofsd standalone shim.c
++ * qemuutil bits the extracted sources actually call:
++ * qemu_get_local_state_dir, qemu_init_exec_dir,
++ * qemu_write_pidfile, plus the qapi Error helpers. */
++#include "qemu/osdep.h"
++#include "qapi/error.h"
++
++void error_setg(Error **errp, const char *fmt, ...)
++{
++    if (!errp) {
++        return;
++    }
++    Error *err = g_new0(Error, 1);
++    va_list ap;
++    va_start(ap, fmt);
++    err->msg = g_strdup_vprintf(fmt, ap);
++    va_end(ap);
++    *errp = err;
++}
++
++void error_report_err(Error *err)
++{
++    if (!err) {
++        return;
++    }
++    if (err->msg) {
++        fprintf(stderr, "%s\n", err->msg);
++        g_free(err->msg);
++    }
++    g_free(err);
++}
++
++void qemu_init_exec_dir(const char *argv0)
++{
++    (void)argv0;
++    /* standalone binary: exec dir lookup not needed */
++}
++
++const char *qemu_get_local_state_dir(void)
++{
++    /* caller frees with g_free (fuse_virtio.c g_autofree):
++     * must return heap memory, never a string literal */
++    const char *dir = g_getenv("QEMU_LOCAL_STATE_DIR");
++    if (dir && dir[0]) {
++        return g_strdup(dir);
++    }
++    return g_strdup("/var/local");
++}
++
++bool qemu_write_pidfile(const char *path, Error **errp)
++{
++    FILE *f = fopen(path, "w");
++    if (!f) {
++        error_setg(errp, "cannot open pidfile %s: %s", path, strerror(errno));
++        return false;
++    }
++    fprintf(f, "%d\n", (int)getpid());
++    fclose(f);
++    return true;
++}
++
++int strstart(const char *str, const char *val, const char **ptr)
++{
++    size_t len = strlen(val);
++    if (len > strlen(str)) {
++        return 0;
++    }
++    if (ptr) {
++        *ptr = str + len;
++    }
++    return strncmp(str, val, len) == 0;
++}
++
++void qemu_hexdump(FILE *fp, const char *prefix, const void *buf, size_t len)
++{
++    const unsigned char *p = buf;
++    size_t i;
++    for (i = 0; i < len; i += 16) {
++        size_t j, n = len - i < 16 ? len - i : 16;
++        fprintf(fp, "%s%04tx: ", prefix, i);
++        for (j = 0; j < 16; j++) {
++            if (j < n) {
++                fprintf(fp, "%02x ", p[i + j]);
++            } else {
++                fprintf(fp, "   ");
++            }
++        }
++        fprintf(fp, " |");
++        for (j = 0; j < n; j++) {
++            unsigned char c = p[i + j];
++            fputc(isprint(c) ? c : '.', fp);
++        }
++        fprintf(fp, "|\n");
++    }
++}
++
++bool buffer_is_zero(const void *buf, size_t len)
++{
++    const unsigned char *p = buf;
++    size_t i;
++    for (i = 0; i < len; i++) {
++        if (p[i]) {
++            return false;
++        }
++    }
++    return true;
++}
+--- /dev/null
++++ b/meson.build
+@@ -0,0 +1,44 @@
++project('virtiofsd-c', 'c', version : '7.2.0',
++  default_options : ['c_std=gnu11', 'warning_level=0'])
++
++glib = dependency('glib-2.0')
++gthread = dependency('gmodule-2.0', required : false)
++capng = dependency('libcap-ng')
++seccomp = dependency('libseccomp', required : false)
++
++inc = include_directories('src', 'shim')
++
++common_sources = files(
++  'src/buffer.c',
++  'src/fuse_opt.c',
++  'src/fuse_log.c',
++  'src/fuse_lowlevel.c',
++  'src/fuse_signals.c',
++  'src/fuse_virtio.c',
++  'src/helper.c',
++  'src/passthrough_ll.c',
++  'src/libvhost-user.c',
++  'shim/shim.c',
++  'iov.c',
++)
++
++deps = [glib, capng]
++if seccomp.found()
++  common_sources += files('src/passthrough_seccomp.c')
++  deps += seccomp
++  add_project_arguments('-DHAVE_SECCOMP', language : 'c')
++else
++  common_sources += files('shim/seccomp-stub.c')
++endif
++
++executable('virtiofsd', common_sources,
++  dependencies : deps,
++  include_directories : inc,
++  install : true,
++  install_dir : get_option('libexecdir'),
++  c_args : ['-D_GNU_SOURCE', '-DHAVE_CAP_NG'])
++
++configure_file(input : 'src/50-qemu-virtiofsd.json.in',
++  output : '50-qemu-virtiofsd.json',
++  configuration : {'libexecdir' : get_option('prefix') / get_option('libexecdir')},
++  install_dir : get_option('datadir') / 'qemu' / 'vhost-user')
+--- a/src/passthrough_ll.c
++++ b/src/passthrough_ll.c
+@@ -1257,6 +1257,13 @@
+ 
+     /* Drop all supplementary groups. We should not need it */
+     ret = setgroups(0, NULL);
++    if (ret == -1 && errno == EPERM) {
++        /* standalone patch: user namespaces without a gid
++         * mapping (containers, chroots) deny setgroups.
++         * supplementary groups stay, sandbox still applies. */
++        fuse_log(FUSE_LOG_WARNING, "setgroups() denied (EPERM), keeping groups\n");
++        return;
++    }
+     if (ret == -1) {
+         fuse_log(FUSE_LOG_ERR, "setgroups() failed with error=%d:%s\n",
+                  errno, strerror(errno));

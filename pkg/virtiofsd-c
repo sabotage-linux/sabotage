@@ -1,0 +1,59 @@
+[mirrors]
+https://download.qemu.org/qemu-7.2.0.tar.xz
+
+[vars]
+filesize=122408576
+sha512=f3cfa00da739ba819a218d7e6e95c77fb79a8e0f487b024ddd281602e785249b81144595e3f8c746c32a4f5c4d1a88c6aebae3c162603edfbb50ae3722d7ed13
+pkgver=1
+tarball=qemu-7.2.0.tar.xz
+tardir=qemu-7.2.0
+desc='virtiofsd daemon to share host directories with qemu'
+
+[deps]
+glib
+libcap-ng
+
+[deps.host]
+pkg-config
+samurai
+muon
+
+[build]
+# upstream virtiofsd is rust since 2019 (all tags v1.0.0+),
+# and the C daemon was dropped from qemu in 8.0. qemu 7.2
+# tools/virtiofsd is the last C version. extraction beat
+# rewrite: the daemon is ~13k lines plus libvhost-user,
+# with the fuse lowlevel fork in-tree. dependencies out
+# of the qemu tree: glib, libcap-ng, libseccomp (optional
+# here, stubbed with a warning when absent; namespace and
+# chroot sandboxes still apply). no libfuse needed.
+# the standalone patch adds shim headers for qemu/osdep.h,
+# qapi/error.h, timer, help-texts, sockets, qemu-version.h, a
+# seccomp stub and a small meson.build. verbatim qemu headers
+# (cutils/iov/typedefs/compiler/atomic, standard-headers linux,
+# util/iov.c) are extracted from the tarball, not vendored in
+# the patch. one upstream hunk: tolerate EPERM
+# from setgroups in namespaces without gid mapping.
+rm -rf work && mkdir work
+# sabotage tar is busybox: no --wildcards. list the archive,
+# filter member names with grep, extract exactly those.
+tar tf "$C"/qemu-7.2.0.tar.xz | grep -E "^qemu-7\.2\.0/(tools/virtiofsd/|subprojects/libvhost-user/(libvhost-user|link-test)|util/iov\.c$|include/qemu/(cutils|iov|typedefs|compiler|atomic)\.h$|include/standard-headers/linux/(fuse|vhost_types|virtio_ring|virtio_types|types|virtio_config)\.h$)" > work/.members
+tar xf "$C"/qemu-7.2.0.tar.xz -C work --strip-components=1 -T work/.members
+mkdir -p work/src work/shim/qemu work/shim/include work/shim/standard-headers/linux
+mv work/tools/virtiofsd/* work/src/
+mv work/subprojects/libvhost-user/* work/src/ 2>/dev/null || true
+mv work/util/iov.c work/iov.c
+mv work/include/qemu/cutils.h work/include/qemu/iov.h work/include/qemu/typedefs.h work/shim/qemu/
+mv work/include/qemu/atomic.h work/include/qemu/compiler.h work/shim/include/
+cp work/shim/include/compiler.h work/shim/qemu/
+mv work/include/standard-headers/linux/fuse.h work/include/standard-headers/linux/vhost_types.h work/include/standard-headers/linux/virtio_ring.h work/include/standard-headers/linux/virtio_types.h work/include/standard-headers/linux/types.h work/include/standard-headers/linux/virtio_config.h work/shim/standard-headers/linux/
+rmdir work/tools/virtiofsd work/tools work/subprojects/libvhost-user work/subprojects work/util work/include/qemu work/include/standard-headers/linux work/include/standard-headers work/include 2>/dev/null || true
+rm -f work/src/meson.build work/src/link-test.c
+cd work
+patch -p1 < "$K"/virtiofsd-c-standalone.patch
+mkdir -p build && cd build
+CFLAGS="-D_GNU_SOURCE $optcflags" \
+LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
+muon setup -Dprefix="$butch_prefix" ..
+samu -j $MAKE_THREADS
+DESTDIR="$butch_install_dir" muon install
