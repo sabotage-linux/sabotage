@@ -1,0 +1,127 @@
+--- a/configure	2026-11-30 18:05:44.000000000 +0000
++++ b/configure	2026-12-08 14:54:33.798895743 +0000
+@@ -590,11 +590,7 @@
+ }
+ 
+ meson_add_machine_file() {
+-  if test "$cross_compile" = "yes"; then
+-    meson_option_add --cross-file "$1"
+-  else
+-    meson_option_add --native-file "$1"
+-  fi
++  true
+ }
+ 
+ for opt do
+@@ -937,10 +933,7 @@
+ echo "python determined to be '$python'"
+ echo "python version: $($python --version)"
+ 
+-python="$($python -B "${source_path}/python/scripts/mkvenv.py" create pyvenv)"
+-if test "$?" -ne 0 ; then
+-    error_exit "python venv creation failed"
+-fi
++python="$python"
+ 
+ # Suppress writing compiled files
+ python="$python -B"
+@@ -950,8 +943,6 @@
+ # Even if PyPI is allowed, we disallow it here to force installation
+ # from our preferred vendored versions.
+ 
+-$mkvenv ensuregroup --dir "${source_path}/python/wheels" \
+-     ${source_path}/pythondeps.toml meson || exit 1
+ 
+ # At this point, we expect Meson to be installed and available.
+ # We expect mkvenv or pip to have created pyvenv/bin/meson for us.
+@@ -967,7 +958,7 @@
+     fi
+ }
+ 
+-meson="$(cd pyvenv/bin; get_pwd)/meson"
++meson=muon
+ if [ -f "$meson$EXESUF" ]; then
+   meson="$meson$EXESUF"
+ fi
+@@ -975,7 +966,7 @@
+ # On Haiku, meson might show up in a "non-packaged" subfolder instead, see
+ # https://github.com/haiku/haiku/blob/r1beta5/docs/user/storage/storageintro.dox
+ if test "$host_os" = "haiku" && test ! -e "$meson" ; then
+-    meson="$(cd pyvenv/non-packaged/bin; get_pwd)/meson"
++    meson=muon
+ fi
+ 
+ mkvenv_online_flag=""
+@@ -985,26 +976,8 @@
+ 
+ # Unconditionally install our tooling group. PyPI is allowed if enabled here.
+ 
+-$mkvenv ensuregroup $mkvenv_online_flag \
+-        --dir "${source_path}/python/wheels" \
+-        ${source_path}/pythondeps.toml tooling || exit 1
+-
+-# Conditionally ensure Sphinx is installed.
+-
+-if test "$docs" != "disabled" ; then
+-    if ! $mkvenv ensuregroup \
+-         $(test "$docs" = "enabled" && echo "$mkvenv_online_flag") \
+-         ${source_path}/pythondeps.toml docs;
+-    then
+-        if test "$docs" = "enabled" ; then
+-            exit 1
+-        fi
+-        echo "Sphinx not found/usable, disabling docs."
+-        docs=disabled
+-    else
+-        docs=enabled
+-    fi
+-fi
++
++docs=disabled
+ 
+ # Probe for ninja
+ 
+@@ -1165,24 +1138,7 @@
+ ##########################################
+ # detect rust triple
+ 
+-meson_version=$($meson --version)
+-if test "$rust" != disabled && ! version_ge "$meson_version" 1.10.0; then
+-  if test "$rust" = enabled; then
+-    $mkvenv ensuregroup --dir "${source_path}/python/wheels" \
+-         ${source_path}/pythondeps.toml meson-rust || exit 1
+-  else
+-    echo "Rust needs Meson 1.10.0, disabling" 2>&1
+-    rust=disabled
+-  fi
+-fi
+-if test "$rust" != disabled && has "$rustc" && $rustc -vV > "${TMPDIR1}/${TMPB}.out"; then
+-  rust_host_triple=$(sed -n 's/^host: //p' "${TMPDIR1}/${TMPB}.out")
+-else
+-  if test "$rust" = enabled; then
+-    error_exit "could not execute rustc binary \"$rustc\""
+-  fi
+-  rust=disabled
+-fi
++rust=disabled
+ if test "$rust" != disabled && test -z "$rust_target_triple"; then
+   # arch and os generally matches between meson and rust
+   rust_arch=$host_arch
+@@ -1931,7 +1887,7 @@
+ 
+   rm -rf meson-private meson-info meson-logs
+ 
+-  test "$download" = "disabled" && meson_option_add "--wrap-mode=nodownload"
++  # wrap-mode flag deleted for muon (see run_meson)
+   test "$default_feature" = no && meson_option_add -Dauto_features=disabled
+   test "$static" = yes && meson_option_add -Dprefer_static=true
+   test "$pie" = no && meson_option_add -Db_pie=false
+@@ -1946,7 +1902,7 @@
+   test -n "$gdb_bin" && meson_option_add "-Dgdb=$gdb_bin"
+ 
+   run_meson() {
+-    NINJA=$ninja $meson setup "$@" "$PWD" "$source_path"
++    cp config-meson.cross "$PWD/meson.cross" 2>/dev/null; NINJA=$ninja $meson setup -Dprefix="${butch_prefix:-/}" -Dwrap_mode=nodownload "$@" "$source_path"
+   }
+   eval run_meson $meson_options
+   if test "$?" -ne 0 ; then

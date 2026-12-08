@@ -1,0 +1,103 @@
+[mirrors]
+https://download.qemu.org/qemu-11.1.4.tar.xz
+
+[vars]
+filesize=141844288
+sha512=40102a009a539f9e7836d7aa9d26a2b31bd796531fd684fc9d8a88aee1cfe3f4ed50e43c4e9fa5968465e3762fbc3e7e946120b4471c32a5941fdd224368cc6b
+pkgver=1
+tarball=qemu-11.1.4.tar.xz
+tardir=qemu-11.1.4
+desc='generic and open source processor emulator and virtualiser. needs more than 512MB ram to build'
+
+[deps]
+glib
+sdl2
+gtk+3
+virglrenderer
+libx11
+pixman
+libcap2
+attr
+libcap-ng
+capstone
+zstd
+libslirp
+dtc
+
+[deps.host]
+python3
+pkg-config
+samurai
+muon
+
+[build]
+# qemu 8.1+ configure creates a python venv (mkvenv) and pip
+# installs meson and tooling from vendored binary wheels or
+# PyPI, then runs the venv meson exclusively. binary wheels
+# are prebuilt foreign code, not acceptable here, same as the
+# meson binary itself (muon is our meson). so the whole venv
+# block is amputated in configure below:
+# - python stays the system python3 (bare name via PATH,
+#   qemu.qmp comes from the python3-qemu-qmp package farm)
+# - meson=muon from PATH, ninja=samu from PATH
+# - no ensuregroup calls at all: no pip, no network, no wheels
+# --skip-meson alone does not help (venv block runs before
+# the skip check), hence the patch. config-host.mak records a
+# MKVENV_ENSUREGROUP line pointing at the amputated script;
+# nothing in the samu/muon build path invokes it (same as
+# qemu80, whose Makefile also wants to shell out to meson).
+# wrap downloads (slirp/dtc subprojects are wrap-git) are
+# replaced by sabotage system packages libslirp+dtc, found
+# via pkg-config/-lfdt before any subproject fallback.
+# machine files: configure appends --cross-file/--native-file
+# and --wrap-mode flags that muon rejects. meson_add_
+# machine_file becomes a no-op, the wrap-mode line is
+# deleted, config-meson.cross is copied to meson.cross in
+# the build dir (muon auto-loads it, qemu80 trick), and the
+# prefix is passed as -Dprefix in run_meson (muon has
+# no --prefix flag). option names follow 11.1: gtk-
+# clipboard and --disable-download are gone, wrap_mode
+# nodownload in run_meson replaces the download flag.
+patch -p1 < "$K"/qemu11-no-venv-muon.patch
+mkdir -p .hostbin
+printf '#!/bin/sh\nexit 0\n' > .hostbin/msginit
+chmod +x .hostbin/msginit
+export PATH="$PWD/.hostbin:$PATH"
+export CFLAGS="-D_GNU_SOURCE -D_LARGEFILE64_SOURCE -D__SIGRTMIN=32 -D__SIGRTMAX=(NSIG-1) -DF_EXLCK=4 -DF_SHLCK=8 -DXATTR_SIZE_MAX=65536 $optcflags"
+export CXXFLAGS="$CFLAGS"
+export LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib"
+# 11.1 option names: --enable/--disable-FEATURE (gtk-clipboard
+# and --disable-download are gone; wrap_mode=nodownload is
+# passed in run_meson by the patch instead).
+./configure \
+  --prefix="${butch_prefix:-/}" \
+  --host-cc="$HOSTCC" \
+  --python=python3 \
+  --ninja=samu \
+  --disable-strip \
+  --enable-kvm \
+  --disable-werror \
+  --disable-rust \
+  --enable-gtk \
+  --disable-vte \
+  --enable-sdl \
+  --disable-sdl-image \
+  --enable-virglrenderer \
+  --enable-opengl \
+  --enable-slirp \
+  --enable-capstone \
+  --enable-zstd \
+  --enable-xkbcommon \
+  --disable-seccomp \
+  --disable-smartcard \
+  --disable-spice \
+  --disable-vnc \
+  --disable-docs \
+  --enable-guest-agent \
+  --target-list=x86_64-softmmu,i386-softmmu,aarch64-softmmu,arm-softmmu,riscv64-softmmu,x86_64-linux-user,aarch64-linux-user
+
+# build and install with samu+muon directly (qemu80 rationale:
+# qemu Makefile shells out to the meson binary for introspect
+# rules, muon compat output does not satisfy it).
+samu -C build -j $MAKE_THREADS
+cd build && DESTDIR="$butch_install_dir" muon install
