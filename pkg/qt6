@@ -1,0 +1,201 @@
+[mirrors]
+https://download.qt.io/official_releases/qt/6.11/6.11.3/single/qt-everywhere-src-6.11.3.tar.xz
+
+[vars]
+tardir=qt-everywhere-src-6.11.3
+filesize=1020081224
+sha512=e1af246879a99b5e51985e223cde6cf6e6518df2563042d28eebaa0d27936045d129bf86b43d4fd3ec015c4b75f36dc17f09e313e31de27fbfb23f90fcd45abe
+pkgver=1
+tarball=qt-everywhere-src-6.11.3.tar.xz
+desc='qt6 gui toolkit, latest release'
+
+[deps]
+xcb-util-cursor
+python3-html5lib
+xkbcommon
+xcb-util-renderutil
+libressl
+glib
+icu
+libjpeg
+libmng
+libpng
+libtiff
+libwebp
+pcre2
+sqlite
+libxcb
+harfbuzz
+xkeyboard-config
+alsa-lib
+fontconfig
+freetype
+zlib
+
+[deps.host]
+cmake
+
+[build]
+patch -p1 < "$K"/qt6-libressl-stack.patch
+[ -z "$butch_prefix" ] && butch_prefix=/
+debugflags=
+[ "$DEBUGBUILD" = "1" ] && debugflags="-debug"
+
+CXXFLAGS="-D_GNU_SOURCE -DMESA_EGL_NO_X11_HEADERS $optcflags -fpermissive"
+LDFLAGS="$optldflags"
+
+mkdir -p build && cd build
+
+# sabotage relocate only links bin/sbin/include/lib/libexec/share
+# into the rootfs. qt6 default layout puts plugins/ at the prefix
+# root, which relocate would miss, and its cmake plugin targets
+# then point at /plugins/... that does not exist. like qt5, put
+# plugins under lib/qt5-style dir: lib/qt6/plugins.
+plugindir="$butch_prefix"/lib/qt6/plugins
+qmake_query="QT_INSTALL_PLUGINS=$plugindir"
+
+PYTHONPATH="$butch_prefix"/lib/python3.13/site-packages CFLAGS="$optcflags" CXXFLAGS="$CXXFLAGS" LDFLAGS="$LDFLAGS" \
+cmake \
+  -DCMAKE_INSTALL_PREFIX="$butch_prefix" \
+  -DQT_INSTALL_PLUGINS="$plugindir" \
+  -DCMAKE_BUILD_TYPE=Release$debugflags \
+  -DQT_BUILD_EXAMPLES=OFF \
+  -DQT_BUILD_TESTS=OFF \
+  -DQT_BUILD_DOCS=OFF \
+  -DOPENSSL_ROOT_DIR="$butch_prefix" \
+  -DFEATURE_openssl_linked=ON \
+  -DFEATURE_dtls=OFF \
+  -DFEATURE_dbus=OFF \
+  -DFEATURE_glib=ON \
+  -DFEATURE_gtk3=OFF \
+  -DFEATURE_accessibility_atspi_bridge=OFF \
+  -DFEATURE_system_pcre2=ON \
+  -DINPUT_pcre=system \
+  -DINPUT_libpng=system \
+  -DINPUT_libjpeg=system \
+  -DFEATURE_system_zlib=ON \
+  -DINPUT_sqlite=system \
+  -DFEATURE_system_sqlite=ON \
+  -DFEATURE_system_doubleconversion=OFF \
+  -DINPUT_doubleconversion=qt \
+  -DFEATURE_icu=ON \
+  -DFEATURE_xcb=ON \
+  -DFEATURE_wayland=OFF \
+  -DFEATURE_system_freetype=ON \
+  -DINPUT_freetype=system \
+  -DFEATURE_system_harfbuzz=ON \
+  -DINPUT_harfbuzz=system \
+  -DFEATURE_fontconfig=ON \
+  -DFEATURE_cups=OFF \
+  -DFEATURE_libproxy=OFF \
+  -DFEATURE_gssapi=OFF \
+  -DFEATURE_brotli=OFF \
+  -DFEATURE_mtdev=OFF \
+  -DFEATURE_tslib=OFF \
+  -DFEATURE_journald=OFF \
+  -DFEATURE_liburing=OFF \
+  -DFEATURE_vulkan=OFF \
+  -DINPUT_pulseaudio=no \
+  -DFEATURE_pulseaudio=OFF \
+  -DFEATURE_pipewire=OFF \
+  -DFEATURE_alsa=ON \
+  -DINPUT_gstreamer=no \
+  -DFEATURE_gstreamer=OFF \
+  -DINPUT_ffmpeg=no \
+  -DFEATURE_ffmpeg=OFF \
+  -DBUILD_SHARED_LIBS=ON \
+  -DFETCHCONTENT_FULLY_DISCONNECTED=ON \
+  -DQT_AVOID_CMAKE_ARCHIVING_API=ON \
+  -DQTP0004=ON \
+  -DBUILD_qtwebengine=OFF \
+  -DBUILD_qtgrpc=OFF \
+  -DBUILD_qtwebview=OFF \
+  -DBUILD_qtdoc=OFF \
+  -DBUILD_qtwayland=OFF \
+  -DBUILD_qtopenapi=OFF \
+  -DBUILD_qt3d=OFF \
+  -DBUILD_qtconnectivity=OFF \
+  -DBUILD_qtopcua=OFF \
+  -DBUILD_qtspeech=OFF \
+  -DBUILD_qtcharts=OFF \
+  -DBUILD_qtdatavis3d=OFF \
+  -DBUILD_qtgraphs=OFF \
+  -DBUILD_qtquick3d=OFF \
+  -DBUILD_qtquick3dphysics=OFF \
+  -DBUILD_qtquickeffectmaker=OFF \
+  -DBUILD_qtcanvaspainter=OFF \
+  -DBUILD_qtlottie=OFF \
+  -DBUILD_qtmqtt=OFF \
+  -DBUILD_qtcoap=OFF \
+  -DBUILD_qtnetworkauth=OFF \
+  -DBUILD_qtserialbus=OFF \
+  -DBUILD_qtsensors=OFF \
+  -DBUILD_qtscxml=OFF \
+  -DBUILD_qtremoteobjects=OFF \
+  -DBUILD_qtvirtualkeyboard=OFF \
+  -DBUILD_qthttpserver=OFF \
+  -DBUILD_qtactiveqt=OFF \
+  -DBUILD_qt5compat=OFF \
+  ..
+
+make -j$MAKE_THREADS VERBOSE=1
+make DESTDIR="$butch_install_dir" install
+
+# qt6 cmake config computes its prefix from the config file
+# location (lib/cmake depth). relocated under /, that gives
+# prefix=/, but qt6 default install dirs for qml, translations,
+# mkspecs, metatypes and modules sit at the prefix root, which
+# butch relocate does not link (only bin/sbin/include/lib/
+# libexec/share). move those trees under lib/qt6/ like plugins
+# above, and fix the generated cmake targets to match. without
+# this, relocated consumers fail on missing /mkspecs etc.
+inst="$butch_install_dir""$butch_prefix"
+for d in qml translations mkspecs metatypes modules phrasebooks doc sbom ; do
+	[ -d "$inst/$d" ] && mkdir -p "$inst/lib/qt6" && cp -a "$inst/$d" "$inst/lib/qt6/$d" && rm -rf "$inst/$d"
+done
+find "$inst/lib/cmake" -name '*.cmake' -exec sed -i \
+	-e 's|${_IMPORT_PREFIX}/plugins/|${_IMPORT_PREFIX}/lib/qt6/plugins/|g' \
+	-e 's|${PACKAGE_PREFIX_DIR}/qml|${PACKAGE_PREFIX_DIR}/lib/qt6/qml|g' \
+	-e 's|${PACKAGE_PREFIX_DIR}/translations|${PACKAGE_PREFIX_DIR}/lib/qt6/translations|g' \
+	-e 's|${_IMPORT_PREFIX}/qml/|${_IMPORT_PREFIX}/lib/qt6/qml/|g' \
+	-e 's|${_IMPORT_PREFIX}/translations/|${_IMPORT_PREFIX}/lib/qt6/translations/|g' \
+	-e 's|${_IMPORT_PREFIX}/mkspecs|${_IMPORT_PREFIX}/lib/qt6/mkspecs|g' \
+	-e 's|${_IMPORT_PREFIX}/metatypes|${_IMPORT_PREFIX}/lib/qt6/metatypes|g' \
+	-e 's|${_IMPORT_PREFIX}/modules|${_IMPORT_PREFIX}/lib/qt6/modules|g' \
+	{} + 2>/dev/null || true
+
+# qt4 owns the bare tool names in the prefix bin dir, qt5 uses
+# *5 there. qt6 bin/ tools must not steal the bare names or
+# qt4 consumers that call plain moc/qmake break. qt6 puts
+# moc/uic/rcc in libexec, lupdate/lrelease/qmake in bin.
+# qt installs some bin names as hardlink pairs (qmake/qmake6),
+# so mv alone leaves the bare name behind. copy then remove.
+# CoreTools cmake targets reference bin/qtpaths,
+# bin/androiddeployqt, bin/wasmdeployqt, bin/qmake and the
+# libexec tools by bare name under the computed prefix. move
+# the bin ones to *6 only and sed the imported locations to
+# match, same for the testcase/lrelease .prf lookups. libexec
+# moc/uic/rcc keep bare copies next to *6: libexec is qt6-only
+# namespace (qt4/qt5 have no libexec) and .prf LibExecTool
+# lookups want the bare name.
+for tool in lupdate lrelease lconvert lprodump lupdate-pro lrelease-pro qtdiag qtpaths androiddeployqt wasmdeployqt androidtestrunner ; do
+	[ -e "$inst/bin/$tool" ] && mv "$inst/bin/$tool" "$inst/bin/${tool}6"
+done
+[ -e "$inst/bin/qmake" ] && rm -f "$inst/bin/qmake"
+grep -rl 'bin/qmake"' "$inst/lib/cmake/Qt6CoreTools/" 2>/dev/null | while read f ; do sed -i 's|/bin/qmake"|/bin/qmake6"|g' "$f" ; done
+sed -i \
+	-e 's|/bin/qtpaths"|/bin/qtpaths6"|g' \
+	-e 's|/bin/androiddeployqt"|/bin/androiddeployqt6"|g' \
+	-e 's|/bin/wasmdeployqt"|/bin/wasmdeployqt6"|g' \
+	-e 's|/bin/androidtestrunner"|/bin/androidtestrunner6"|g' \
+	"$inst/lib/cmake/Qt6CoreTools/Qt6CoreToolsTargets-release.cmake"
+sed -i \
+	-e 's|qtPrepareTool(ANDROIDDEPLOYQT, androiddeployqt)|qtPrepareTool(ANDROIDDEPLOYQT, androiddeployqt6)|' \
+	-e 's|qtPrepareTool(ANDROIDTESTRUNNER, androidtestrunner)|qtPrepareTool(ANDROIDTESTRUNNER, androidtestrunner6)|' \
+	"$inst/lib/qt6/mkspecs/features/testcase.prf"
+sed -i \
+	-e 's|qtPrepareTool(QMAKE_LRELEASE, lrelease)|qtPrepareTool(QMAKE_LRELEASE, lrelease6)|' \
+	"$inst/lib/qt6/mkspecs/features/lrelease.prf"
+for tool in moc uic rcc syncqt ; do
+	[ -e "$inst/libexec/$tool" ] && cp -a "$inst/libexec/$tool" "$inst/libexec/${tool}6"
+done
