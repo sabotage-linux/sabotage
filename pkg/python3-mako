@@ -1,0 +1,20 @@
+[mirrors]
+https://files.pythonhosted.org/packages/5a/09/e07c4b5579a79f4b16f8d4f29f6c54514ac787c4ad506b8c4f28a0e6b0bf/mako-1.4.3.tar.gz
+
+[vars]
+filesize=412799
+sha512=2b35c28c64c57dc55d9ecf792b497c7834e3871b63f72daba37d730aeaaa070fe4d37b6a0ef2ab590eb978340d17b3fb9a6f02e093a600eb9cd2d9d5b9dff258
+pkgver=1
+tarball=mako-1.4.3.tar.gz
+tardir=mako-1.4.3
+desc='mako template library, build dep of mesa'
+
+[deps]
+python3
+
+[deps.host]
+python3-markupsafe
+python3-setuptools
+
+[build]
+python3 -m pip install --no-index --no-build-isolation --no-deps --prefix="$butch_prefix" --root="$butch_install_dir" .
