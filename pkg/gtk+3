@@ -4,7 +4,7 @@ https://download.gnome.org/sources/gtk+/3.24/gtk+-3.24.41.tar.xz
 [vars]
 filesize=13188312
 sha512=aaf061d846fac592e71089feace302bdef1bb64bb2ad6ff30d51d90000da9084cad2fa5bf88cb75adcd789c911d94231ae60a2ca7cf97a2f5720687369a3da98
-pkgver=4
+pkgver=5
 
 [deps.host]
 muon
@@ -93,3 +93,10 @@ muon setup \
 
 samu -v -j $MAKE_THREADS -C build
 DESTDIR="$butch_install_dir" muon -C build install
+
+# rename colliding tool, bare name belongs to nobody
+# (qt style: moc5/qmake5, here gtk2-/gtk3- prefixes)
+dest="$butch_install_dir""$butch_prefix"
+if test -e "$dest"/bin/gtk-update-icon-cache; then
+  mv "$dest"/bin/gtk-update-icon-cache "$dest"/bin/gtk3-update-icon-cache
+fi

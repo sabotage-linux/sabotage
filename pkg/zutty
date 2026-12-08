@@ -36,5 +36,5 @@ for i in doc/* ; do
 install -Dm 644 "$i" "$dest"/share/doc/zutty/"$(basename $i)"
 done
 
-# you may need to run gtk-update-icon-cache -f /share/icons/hicolor to get
+# you may need to run gtk2-update-icon-cache -f /share/icons/hicolor to get
 # the icon ...

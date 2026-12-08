@@ -4,7 +4,7 @@ http://ftp.gnome.org/pub/gnome/sources/gtk+/2.24/gtk+-2.24.31.tar.xz
 [vars]
 filesize=12805344
 sha512=75b846661308d94b5236e7e1c367deabf57753792ca87e92f9769822dd5ec90e00cd8d5574adcc12162e3702e1ae6dc152278a1d218f9bd9e4d1c8dc1dd520c1
-pkgver=3
+pkgver=4
 gtkver=2.24.31
 desc='gui toolkit written in C. used by almost all desktop GUI apps in sabotage'
 
@@ -73,6 +73,13 @@ done
 
 make -j$MAKE_THREADS
 make DESTDIR="$butch_install_dir" install
+
+# rename colliding tool, bare name belongs to nobody
+# (qt style: moc5/qmake5, here gtk2-/gtk3- prefixes)
+dest="$butch_install_dir""$butch_prefix"
+if test -e "$dest"/bin/gtk-update-icon-cache; then
+  mv "$dest"/bin/gtk-update-icon-cache "$dest"/bin/gtk2-update-icon-cache
+fi
 
 [ "$butch_prefix" = / ] && butch_prefix=
 
