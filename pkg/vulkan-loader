@@ -1,0 +1,34 @@
+[mirrors]
+https://github.com/KhronosGroup/Vulkan-Loader/archive/refs/tags/v1.4.341.tar.gz
+
+[vars]
+filesize=1793330
+sha512=09297ce1aabb6856bae473a8c14c8041b697de9953910722b4dfcf4ed38ee7a567d62bbb28a4dd296cba8c051002a13e7a79c4c76706b39a08f9079a0292a6cd
+pkgver=1
+tarball=Vulkan-Loader-1.4.341.tar.gz
+tardir=Vulkan-Loader-1.4.341
+desc='vulkan loader, dlopens ICD drivers from share/vulkan/icd.d'
+
+[deps]
+libxrandr
+libxcb
+
+[deps.host]
+cmake
+python3
+vulkan-headers
+
+[build]
+mkdir -p build && cd build
+cmake \
+  -DCMAKE_INSTALL_PREFIX="$butch_prefix" \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_TESTS=OFF \
+  -DUPDATE_DEPS=OFF \
+  -DUSE_MIR_SURFACE=OFF \
+  -DUSE_WAYLAND=OFF \
+  -DUSE_XCB=ON \
+  -DLOADER_ENABLE_WSI=ON \
+  ..
+make -j$MAKE_THREADS
+make DESTDIR="$butch_install_dir" install

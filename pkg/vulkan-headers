@@ -1,12 +1,12 @@
 [mirrors]
-https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.3.295.tar.gz
+https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.341.tar.gz
 
 [vars]
-filesize=2309986
-sha512=031f0ce24f40d9d2571d6fd94d4726a23559484fb73eb314d7f9d41aff844571fdae4c6e57884315f3494b58be50b8ab2a2eb651ee8065023eeaf25a19970f47
-pkgver=1
-tarball=Vulkan-Headers-1.3.295.tar.gz
-tardir=Vulkan-Headers-1.3.295
+filesize=3058464
+sha512=dd7ca7a87f1f5ca32cce72d608ab5eebc6524a0230eedd634ce04b4749ca461a887f09f08e2fa05d1d7f5481739bae5d28ee4476a708fcd17a4ecdda09574972
+pkgver=2
+tarball=Vulkan-Headers-1.4.341.tar.gz
+tardir=Vulkan-Headers-1.4.341
 desc='khronos vulkan headers, build dep of libplacebo and mpv'
 
 [deps.host]

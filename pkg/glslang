@@ -1,0 +1,26 @@
+[mirrors]
+https://github.com/KhronosGroup/glslang/archive/refs/tags/15.4.0.tar.gz
+
+[vars]
+filesize=4201376
+sha512=b09ce149774eb17bc5fe9803eb79b8329db19eff36fe852e59bb1e4d656a7c04491b31de0d22c7739cbf1de9364bb6ba36920f9775d71f534e125a8bb86a6113
+pkgver=1
+tarball=glslang-15.4.0.tar.gz
+tardir=glslang-15.4.0
+desc='glslang shader compiler, glslangValidator and spirv-remap'
+
+[deps.host]
+cmake
+python3
+
+[build]
+mkdir -p build && cd build
+cmake \
+  -DCMAKE_INSTALL_PREFIX="$butch_prefix" \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_TESTING=OFF \
+  -DGLSLANG_TESTS=OFF \
+  -DENABLE_OPT=OFF \
+  ..
+make -j$MAKE_THREADS
+make DESTDIR="$butch_install_dir" install
