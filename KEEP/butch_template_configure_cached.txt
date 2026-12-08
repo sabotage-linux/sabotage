@@ -363,6 +363,25 @@ echo "error: package installed binaries into /sbin instead of /bin"
 echo "please fix package (examples: openvpn rtmpdump iotop)"
 exit 1
 }
+
+# generated global caches must be made by post-install
+# hooks as real rootfs files, never installed into
+# staging: a farmed cache shadows the global file for
+# every other package (mime.cache owned by bluefish
+# was the live example). loud error on sight.
+for badcache in \
+  ."$butch_prefix"/share/mime/mime.cache \
+  ."$butch_prefix"/share/icons/*/icon-theme.cache \
+  ./etc/udev/hwdb.bin \
+  ."$butch_prefix"/var/cache/fontconfig/* \
+  ./var/cache/fontconfig/* ; do
+	[ -e "$badcache" ] || continue
+	echo "error: package installed generated cache file: $badcache"
+	echo "please fix package: generate it from a post-install"
+	echo "hook (see KEEP/bin/butch-hooks) as a real rootfs file,"
+	echo "never install caches into staging."
+	exit 1
+done
 [ -n "$butch_prefix" ] && [ "$butch_prefix" != '/' ] && {
 for loc in etc var boot ; do
 	if test -d ."$butch_prefix"/$loc ; then
