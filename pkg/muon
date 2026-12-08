@@ -4,13 +4,14 @@ https://dl.muon.build/v0.7.1/muon-v0.7.1.tar.gz
 [vars]
 filesize=1394523
 sha512=5459918efb6585f4f5a44ebe29166e5817488839b6d99b614250e65e2d82d8ce3ed34c09cbd317e316ba27bb3d81e9922f5bdc3e258a7b033e290c173b47dd14
-pkgver=3
+pkgver=4
 tardir=muon-v0.7.1
 
 [deps.host]
 samurai
 
 [build]
+patch -p1 < "$K"/muon-extract-objects-fix.patch
 CFLAGS=-DBOOTSTRAP_NO_SAMU ./bootstrap.sh build
 CFLAGS="$optcflags" LDFLAGS="$optldflags" \
   build/muon-bootstrap setup -Dprefix="${butch_prefix:-/}" -Dsamurai=disabled build

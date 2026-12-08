@@ -1,0 +1,42 @@
+--- a/src/functions/build_target.c	2026-11-01 11:30:27.000000000 +0000
++++ b/src/functions/build_target.c	2026-12-08 15:07:05.563206925 +0000
+@@ -212,7 +212,11 @@
+ 
+ 	enum compiler_language l;
+ 	if (!filename_to_compiler_language(get_file_path(wk, file), &l)) {
+-		return false;
++		// unknown extension (e.g. .c.inc fragments from a
++		// generator): not a standalone compilable source,
++		// it stays in the library as an extra file. mirrors
++		// build_tgt_push_source_files_iter in the kernel.
++		return true;
+ 	}
+ 
+ 	switch (l) {
+@@ -239,7 +243,7 @@
+ 	}
+ 
+ 	if (ctx->verify_exists && !obj_array_in(wk, ctx->tgt->src, file)) {
+-		vm_error_at(wk, 0, "%o is not in target sources (%o)", file, ctx->tgt->src);
++		vm_error_at(wk, 0, "%o is not in target sources", file);
+ 		return false;
+ 	}
+ 
+@@ -255,7 +259,7 @@
+ 	return ir_cont;
+ }
+ 
+-FUNC_IMPL(build_target, extract_objects, tc_array, func_impl_flag_impure)
++FUNC_IMPL(build_target, extract_objects, tc_array, func_impl_flag_impure | func_impl_flag_throws_error)
+ {
+ 	struct args_norm an[]
+ 		= { { TYPE_TAG_GLOB | tc_string | tc_file | tc_custom_target | tc_generated_list }, ARG_TYPE_NULL };
+@@ -367,7 +371,7 @@
+ 	return build_target_extract_all_objects_impl(wk, self, res, recursive);
+ }
+ 
+-FUNC_IMPL(build_target, extract_all_objects, tc_array, func_impl_flag_impure)
++FUNC_IMPL(build_target, extract_all_objects, tc_array, func_impl_flag_impure | func_impl_flag_throws_error)
+ {
+ 	enum kwargs {
+ 		kw_recursive,
