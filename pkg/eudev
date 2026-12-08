@@ -1,51 +1,76 @@
 [mirrors]
-http://dev.gentoo.org/~blueness/eudev/eudev-1.3.tar.gz
+https://github.com/eudev-project/eudev/releases/download/v3.3.2/eudev-3.3.2.tar.gz
 
 [vars]
-filesize=1679385
-sha512=5e0016fbe15eebfa68bb04fa7b5aedd7edc7a508afdc030adb7cbec4e9eca84fe16119ca73f5724ec290ad4bba179b42d2d0bc56f3aaf2a07e3c48b18374b3b3
-pkgver=2
+filesize=6223499
+sha512=b0ec84678993fac77bbc0920c6b4e1ffc7c1fc8792ad796215a81c4ce59e3315a03ca80ffe4f7228adbdb379714435bcb2feba6ebd9e021b0addfc1fc1178816
+pkgver=3
+tarball=eudev-3.3.2.tar.gz
+tardir=eudev-3.3.2
+desc='udev daemon and tools, gentoo eudev fork of systemd-udev'
 
 [deps]
 kernel-headers
 libblkid
 glib
+kmod
+
+[deps.host]
+pkg-config
+gperf
 
 [build]
-patch -p1 < "$K"/eudev-Handle-1-return-from-sysconf.patch
-patch -p1 < "$K"/eudev-root-run.patch
+# old patches: sysconf file is gone from the tree now
+# (lookup helpers rewritten upstream), root-run is
+# upstream as --with-rootrundir. only mtd-stdint left.
 patch -p1 < "$K"/eudev-mtd-stdint.patch
 
 [ -n "$CROSS_COMPILE" ] && \
   xconfflags="--host=$($CC -dumpmachine) --with-sysroot=$butch_root_dir"
 
-# https://github.com/gentoo/eudev/issues/75
-# https://github.com/gentoo/eudev/issues/70
-CFLAGS="-D_GNU_SOURCE $optcflags -DUDEV_ROOT_RUN=\\\"$butch_prefix/var/run\\\" \
- -include sys/sysmacros.h" \
+CFLAGS="-D_GNU_SOURCE $optcflags" \
 LDFLAGS="$optldflags -lblkid" \
   ./configure -C --prefix="$butch_prefix" $xconfflags \
   --sbindir="$butch_prefix"/bin \
   --sysconfdir=/etc \
+  --with-rootrundir="$butch_prefix/var/run" \
+  --enable-kmod \
   --disable-manpages \
   --disable-keymap \
   --disable-blkid \
-  --disable-introspection \
+  --disable-introspection
 
-
-patch -p1 < "$K"/libtool-sysroot.patch
+# libtool sysroot fix, adapted inline: the KEEP patch is
+# against libtool 2.4.2 generated scripts, 3.3.2 ships a
+# newer libtool where the line moved. same one-liner:
+# resolve sysroot on the .la path before reading libdir.
+python3 /dev/stdin <<'PYEOF'
+import pathlib
+lt = pathlib.Path('libtool')
+lines = lt.read_text().splitlines(True)
+hits = [i for i, l in enumerate(lines) if 'eval libdir=' in l and '$deplib' in l]
+print('libtool lines to patch:', hits)
+for i in hits:
+    if 'func_resolve_sysroot' not in lines[i]:
+        lines[i] = lines[i].replace('$deplib`', '$func_resolve_sysroot_result`')
+        indent = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
+        lines[i] = indent + 'func_resolve_sysroot "$deplib"' + chr(10) + lines[i]
+lt.write_text(''.join(lines))
+print('libtool sysroot patched')
+PYEOF
 
 make -j$MAKE_THREADS V=1
 make DESTDIR="$butch_install_dir" install
 
 dest="$butch_install_dir"
 # prevent renaming of ethernet interfaces
-ln -s /dev/null "$dest"/etc/udev/rules.d/80-net-name-slot.rules
+ln -sf /dev/null "$dest"/etc/udev/rules.d/80-net-name-slot.rules
 printf "%s\n" 'KERNEL=="kvm", NAME="%k", GROUP="kvm", MODE="0660"' \
  > "$dest"/etc/udev/rules.d/65-kvm.rules
 
 dest="$butch_install_dir""$butch_prefix"
 mkdir -p "$dest"/lib/pkgconfig
-mv "$dest"/share/pkgconfig/* "$dest"/lib/pkgconfig/
-rm -rf "$dest"/share/pkgconfig
-
+if test -d "$dest"/share/pkgconfig; then
+  mv "$dest"/share/pkgconfig/* "$dest"/lib/pkgconfig/
+  rm -rf "$dest"/share/pkgconfig
+fi
