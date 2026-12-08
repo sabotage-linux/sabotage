@@ -1,10 +1,12 @@
 [mirrors]
-http://sourceforge.net/projects/psmisc/files/psmisc/psmisc-23.2.tar.xz
+https://downloads.sourceforge.net/project/psmisc/psmisc/psmisc-23.7.tar.xz
 
 [vars]
-filesize=303820
-sha512=a8d4e91443b66de1c4418fd74b5eb6dd42caddc937e75dfb35a4e49b9b35236db779e2a480c1693bcc7feaf0957b1028850134040685e88e6ff7ffcb572e20e8
-pkgver=2
+filesize=432208
+sha512=8180d24355b3b0f3102044916d078b1aa9a1af3d84f1e14db79e33e505390167012adbb1a8a5f47a692f3a14aba1eb5f1f8f37f328392e8635b89966af9b2128
+pkgver=3
+tarball=psmisc-23.7.tar.xz
+tardir=psmisc-23.7
 
 [deps]
 gettext

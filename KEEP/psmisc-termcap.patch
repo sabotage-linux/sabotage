@@ -1,18 +1,18 @@
---- psmisc-22.19.org/src/pstree.c
-+++ psmisc-22.19/src/pstree.c
-@@ -33,9 +33,13 @@
- #include <getopt.h>
+--- a/src/pstree.c
++++ b/src/pstree.c
+@@ -34,9 +34,13 @@
  #include <pwd.h>
  #include <dirent.h>
+ #include <errno.h>
 -#include <curses.h>
 -#include <term.h>
  #include <termios.h>
++#include <stdbool.h>
 +#include <termcap.h>
 +
 +#define tigetstr(X) NULL
 +#define OK 0
 +#define setupterm(X, Y, Z) OK
-+
  #include <langinfo.h>
  #include <assert.h>
  #include <sys/types.h>
