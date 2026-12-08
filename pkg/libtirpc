@@ -18,7 +18,9 @@ sed -e 's;bits/endian.h;endian.h;' -i src/xdr_float.c
   xconfflags="--host=$($CC -dumpmachine) \
   --with-sysroot=$butch_root_dir"
 
-CPPFLAGS="-D_GNU_SOURCE" CFLAGS="$optcflags" CXXFLAGS="$optcflags" \
+# rpc_com.h defines globals (__svc_xports et al), needs -fcommon
+# with gcc>=10 default -fno-common. pre-existing breakage.
+CPPFLAGS="-D_GNU_SOURCE" CFLAGS="$optcflags -fcommon" CXXFLAGS="$optcflags" \
 LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
   ./configure -C --prefix="$butch_prefix" --disable-nls $xconfflags \
   --disable-gssapi
