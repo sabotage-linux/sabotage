@@ -1,19 +1,38 @@
 [mirrors]
-http://cdn.kernel.org/pub/linux/utils/kernel/kmod/kmod-25.tar.xz
+https://cdn.kernel.org/pub/linux/utils/kernel/kmod/kmod-34.tar.xz
 
 [vars]
-filesize=545416
-sha512=d579cd0cea24a06362a74927b7a3c777e9e01c990306e1032e4781cd441ffe435c70f2c2c4f6ae39eb1d857e622746411d5824d0c0d8bb79f91dc9fa51956252
-pkgver=2
+filesize=338600
+sha512=214ef8ea78da059a1dd8cce66267690f27ee47e22398e7b0e0b68834c42eb94f2b77cf99ef9c4bdb3f0aee103abda1d9bc9dfc414051e9ad47a72e063802fdbf
+pkgver=3
 
 [deps]
 zlib
 xz
 
+[deps.host]
+autoconf
+automake
+libtool
+
 [build]
-for i in kmod-test-glibc-assumption ; do
-	patch -p1 < "$K"/"$i".patch
-done
+# kmod 34 tarball ships build-aux/* as symlinks into the
+# packager's automake-1.17 and was autoreconfed with
+# libtool 2.5.4. sabotage ships automake 1.16 and libtool
+# 2.4.6, both mismatch (broken symlinks, LT_INIT version
+# error). regenerate with our autotools instead.
+# m4/gtk-doc.m4 is another broken packager symlink and
+# gtk-doc is not in this tree. docs are off, stub the
+# macro file so aclocal passes (m4_ifdef guards its use).
+rm -f m4/gtk-doc.m4
+printf '# stub: sabotage has no gtk-doc, docs disabled\n' > m4/gtk-doc.m4
+rm -f libkmod/docs/gtk-doc.make
+touch libkmod/docs/gtk-doc.make
+# install hook uses GNU ln --force --relative, busybox ln
+# has neither. sbindir is ../bin from sbin, hardcode that.
+sed -i 's|$(LN_S) --force --relative $(DESTDIR)$(bindir)/kmod|$(LN_S) -sf ../bin/kmod|' Makefile.am
+grep -n "LN_S" Makefile.am | head -n 3
+autoreconf --force --install
 
 [ -n "$CROSS_COMPILE" ] && \
   xconfflags="--host=$($CC -dumpmachine|sed 's/musl/gnu/') \
@@ -22,17 +41,22 @@ done
 CPPFLAGS="-D_GNU_SOURCE -include libgen.h" \
 CFLAGS="$optcflags" CXXFLAGS="$optcflags" \
 LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
-  ./configure -C --prefix="$butch_prefix" $xconfflags \
-  --with-zlib --disable-manpages --with-xz --enable-tools
+  ./configure -C --prefix="$butch_prefix" --sbindir="$butch_prefix"/bin $xconfflags \
+  --with-zlib --disable-manpages --with-xz --enable-tools --disable-gtk-doc
 
 make -j$MAKE_THREADS
 make DESTDIR="$butch_install_dir" install
 
 #need symlinks...
 dest="$butch_install_dir""$butch_prefix"
-ln -s kmod "$dest"/bin/lsmod
-ln -s kmod "$dest"/bin/depmod
-ln -s kmod "$dest"/bin/insmod
-ln -s kmod "$dest"/bin/modinfo
-ln -s kmod "$dest"/bin/modprobe
-ln -s kmod "$dest"/bin/rmmod
+if test -d "$dest"/share/pkgconfig; then
+  mkdir -p "$dest"/lib/pkgconfig
+  mv "$dest"/share/pkgconfig/* "$dest"/lib/pkgconfig/
+  rm -rf "$dest"/share/pkgconfig
+fi
+ln -sf kmod "$dest"/bin/lsmod
+ln -sf kmod "$dest"/bin/depmod
+ln -sf kmod "$dest"/bin/insmod
+ln -sf kmod "$dest"/bin/modinfo
+ln -sf kmod "$dest"/bin/modprobe
+ln -sf kmod "$dest"/bin/rmmod
