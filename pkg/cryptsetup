@@ -1,11 +1,11 @@
 [mirrors]
-https://mirrors.edge.kernel.org/pub/linux/utils/cryptsetup/v2.8/cryptsetup-2.8.7.tar.xz
-http://cdn.kernel.org/pub/linux/utils/cryptsetup/v2.8/cryptsetup-2.8.7.tar.xz
+https://mirrors.edge.kernel.org/pub/linux/utils/cryptsetup/v2.8/cryptsetup-2.8.9.tar.xz
+http://cdn.kernel.org/pub/linux/utils/cryptsetup/v2.8/cryptsetup-2.8.9.tar.xz
 
 [vars]
-filesize=11922004
-sha512=24a29d80d6cd5606e0e6535bdffb3fe652f5f67ded38e1dcc0780134f2396777123f267ef8ada76ee837848e8b503907bf38c58589cdafbc6a1515f0c665ca0f
-pkgver=5
+filesize=12006612
+sha512=34f61a0e45cd0e138b6ef6d253d4c637bd181f68aea33d661e073cc6f6b17814e13757db58ae978a9ea942231b2df8350c6f6a16149810bb9450536a4cf7237e
+pkgver=6
 uchkurl=https://gitlab.com/cryptsetup/cryptsetup/blob/master/README.md
 desc='required component to use encrypted filesystems'
 
