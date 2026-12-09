@@ -1,5 +1,5 @@
 [vars]
-pkgver=2
+pkgver=3
 
 [deps]
 lxde-icon-theme
@@ -22,11 +22,12 @@ if [ ! -e "$prefixtheme" ] || \
 	sed -i 's@nuoveXT.2.2@hicolor@g' "$themedir"/index.theme
 	sed -i 's@nuoveXT 2.2@hicolor@g' "$themedir"/index.theme
 	sed -i 's@nuoveXT-1.6,@@g' "$themedir"/index.theme
-	# you must theoretically call this whenever you installed new gtk apps
-	gtk2-update-icon-cache "$themedir"
-else
-	gtk2-update-icon-cache -f "$dest_direct"/share/icons/hicolor
+	# cache generation is the post-install hook below now.
+	# build-time calls farmed a staging cache over the
+	# live one, or wrote the live tree mid-build.
 fi
+# foreign existing theme: leave it, hook still refreshes
+# its cache after link.
 
 # do not forget to set your icon theme to nuoveXT using
 # lxde start menu -> preferences -> customize look and feel
@@ -39,9 +40,18 @@ cat > "$butch_install_dir/var/lib/butch-hooks/hicolor-icon-theme-fake/post-insta
 # regenerate every theme icon cache under /share/icons.
 # v1 limitation: only fires on own-package change, apps
 # that only add icons refresh on butch hooks --force.
+update_one() {
+	if command -v gtk2-update-icon-cache >/dev/null 2>&1; then
+		gtk2-update-icon-cache -f "$1"
+	elif command -v gtk3-update-icon-cache >/dev/null 2>&1; then
+		gtk3-update-icon-cache -f "$1"
+	else
+		echo "butch-hooks: no gtk2/gtk3-update-icon-cache available, icon cache skipped" >&2
+	fi
+}
 for d in /share/icons/*/index.theme; do
 	test -e "$d" || continue
-	gtk2-update-icon-cache -f "$(dirname "$d")"
+	update_one "$(dirname "$d")"
 done
 HOOK
 chmod +x "$butch_install_dir/var/lib/butch-hooks/hicolor-icon-theme-fake/post-install.sh"
