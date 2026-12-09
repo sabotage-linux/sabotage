@@ -1,8 +1,8 @@
 [vars]
-pkgver=3
+pkgver=4
 
 [deps.mesalib.default]
-mesalib-standard
+mesalib2628
 
 [deps.mesalib.standard]
 mesalib-standard
