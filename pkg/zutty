@@ -5,7 +5,7 @@ http://deb.debian.org/debian/pool/main/z/zutty/zutty_0.16.2.20241020+dfsg1.orig.
 filesize=310920
 sha512=f3fa746f78b6fb3debd17c4a2f116aeb8401a0b587497fa14f115d12dab84b28382d2c7dbed6d1561d76b330c7a02883bb41c1e49bf5e7bd4c50d3b4db717156
 tardir=zutty-0.16.2.20241020+dfsg1
-pkgver=5
+pkgver=6
 desc='opengl accelerated terminal with bitmap fonts, xrdb, and x11 selection'
 
 [deps]
@@ -36,5 +36,25 @@ for i in doc/* ; do
 install -Dm 644 "$i" "$dest"/share/doc/zutty/"$(basename $i)"
 done
 
-# you may need to run gtk2-update-icon-cache -f /share/icons/hicolor to get
-# the icon ...
+# post-install hook, see KEEP/bin/butch-hooks. icon cache
+# for the hicolor theme this package drops icons into.
+mkdir -p "$butch_install_dir/var/lib/butch-hooks/zutty"
+cat > "$butch_install_dir/var/lib/butch-hooks/zutty/post-install.sh" <<'HOOK'
+#!/bin/sh
+# zutty has no gtk dep. use whichever icon cache
+# tool the system provides, gtk2 first (99% of gui
+# pkgs here are gtk2). both write the same file
+# format, one run is enough, second would just
+# overwrite the first.
+update_one() {
+	if command -v gtk2-update-icon-cache >/dev/null 2>&1; then
+		gtk2-update-icon-cache -f "$1"
+	elif command -v gtk3-update-icon-cache >/dev/null 2>&1; then
+		gtk3-update-icon-cache -f "$1"
+	else
+		echo "butch-hooks: no gtk2/gtk3-update-icon-cache available, icon cache skipped" >&2
+	fi
+}
+update_one /share/icons/hicolor
+HOOK
+chmod +x "$butch_install_dir/var/lib/butch-hooks/zutty/post-install.sh"
