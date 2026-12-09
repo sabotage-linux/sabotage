@@ -4,7 +4,7 @@ http://w1.fi/releases/wpa_supplicant-2.3.tar.gz
 [vars]
 filesize=2398722
 sha512=dc64c0ff5581ca36e9c41f7663883d5bf6626a4418423233fa69b2c4b57c24fa120e0699c95613152be7775835a45bd9edbe5cc95456ac3ce699b546ddaee71e
-pkgver=4
+pkgver=5
 desc='service to support WPA(2) encryption of wireless networks'
 service=wpa_supplicant
 serviceflags="--down --log"
@@ -24,6 +24,7 @@ patch -p1 < "$K"/wpa_supplicant-cracker.patch
 patch -p1 < "$K"/wpa_supplicant23-libressl27p.patch
 patch -p0 < "$K"/wpa_supplicant25-eloop.patch
 patch -p1 < "$K"/wpa_supplicant23-no-scan-single-net.patch
+patch -p1 < "$K"/wpa_supplicant23-libressl43.patch
 cd wpa_supplicant
 cp defconfig .config
 

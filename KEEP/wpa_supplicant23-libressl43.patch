@@ -1,0 +1,671 @@
+Port wpa_supplicant 2.3 crypto/tls_openssl to the opaque
+LibreSSL 4.x API (companion to the 2.11 port).
+
+--- a/src/crypto/crypto_openssl.c
++++ b/src/crypto/crypto_openssl.c
+@@ -61,7 +61,7 @@
+ 	};
+         return BN_bin2bn(RFC3526_PRIME_1536, sizeof(RFC3526_PRIME_1536), NULL);
+ #else /* openssl < 0.9.8 */
+-	return get_rfc3526_prime_1536(NULL);
++	return BN_get_rfc3526_prime_1536(NULL);
+ #endif /* openssl < 0.9.8 */
+ }
+ 
+@@ -81,30 +81,31 @@
+ static int openssl_digest_vector(const EVP_MD *type, size_t num_elem,
+ 				 const u8 *addr[], const size_t *len, u8 *mac)
+ {
+-	EVP_MD_CTX ctx;
++	EVP_MD_CTX *ctx = EVP_MD_CTX_new();
+ 	size_t i;
+ 	unsigned int mac_len;
+ 
+-	EVP_MD_CTX_init(&ctx);
+-	if (!EVP_DigestInit_ex(&ctx, type, NULL)) {
++	if (!ctx) return -1;
++	if (!EVP_DigestInit_ex(ctx, type, NULL)) {
+ 		wpa_printf(MSG_ERROR, "OpenSSL: EVP_DigestInit_ex failed: %s",
+ 			   ERR_error_string(ERR_get_error(), NULL));
+ 		return -1;
+ 	}
+ 	for (i = 0; i < num_elem; i++) {
+-		if (!EVP_DigestUpdate(&ctx, addr[i], len[i])) {
++		if (!EVP_DigestUpdate(ctx, addr[i], len[i])) {
+ 			wpa_printf(MSG_ERROR, "OpenSSL: EVP_DigestUpdate "
+ 				   "failed: %s",
+ 				   ERR_error_string(ERR_get_error(), NULL));
+ 			return -1;
+ 		}
+ 	}
+-	if (!EVP_DigestFinal(&ctx, mac, &mac_len)) {
++	if (!EVP_DigestFinal(ctx, mac, &mac_len)) {
+ 		wpa_printf(MSG_ERROR, "OpenSSL: EVP_DigestFinal failed: %s",
+ 			   ERR_error_string(ERR_get_error(), NULL));
+ 		return -1;
+ 	}
+ 
++	EVP_MD_CTX_free(ctx);
+ 	return 0;
+ }
+ 
+@@ -142,32 +143,32 @@
+ #ifdef OPENSSL_NO_RC4
+ 	return -1;
+ #else /* OPENSSL_NO_RC4 */
+-	EVP_CIPHER_CTX ctx;
++	EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
+ 	int outl;
+ 	int res = -1;
+ 	unsigned char skip_buf[16];
+ 
+-	EVP_CIPHER_CTX_init(&ctx);
+-	if (!EVP_CIPHER_CTX_set_padding(&ctx, 0) ||
+-	    !EVP_CipherInit_ex(&ctx, EVP_rc4(), NULL, NULL, NULL, 1) ||
+-	    !EVP_CIPHER_CTX_set_key_length(&ctx, keylen) ||
+-	    !EVP_CipherInit_ex(&ctx, NULL, NULL, key, NULL, 1))
++	if (!ctx) return -1;
++	if (!EVP_CIPHER_CTX_set_padding(ctx, 0) ||
++	    !EVP_CipherInit_ex(ctx, EVP_rc4(), NULL, NULL, NULL, 1) ||
++	    !EVP_CIPHER_CTX_set_key_length(ctx, keylen) ||
++	    !EVP_CipherInit_ex(ctx, NULL, NULL, key, NULL, 1))
+ 		goto out;
+ 
+ 	while (skip >= sizeof(skip_buf)) {
+ 		size_t len = skip;
+ 		if (len > sizeof(skip_buf))
+ 			len = sizeof(skip_buf);
+-		if (!EVP_CipherUpdate(&ctx, skip_buf, &outl, skip_buf, len))
++		if (!EVP_CipherUpdate(ctx, skip_buf, &outl, skip_buf, len))
+ 			goto out;
+ 		skip -= len;
+ 	}
+ 
+-	if (EVP_CipherUpdate(&ctx, data, &outl, data, data_len))
++	if (EVP_CipherUpdate(ctx, data, &outl, data, data_len))
+ 		res = 0;
+ 
+ out:
+-	EVP_CIPHER_CTX_cleanup(&ctx);
++	EVP_CIPHER_CTX_free(ctx);
+ 	return res;
+ #endif /* OPENSSL_NO_RC4 */
+ }
+@@ -220,10 +221,9 @@
+ 	if (type == NULL)
+ 		return NULL;
+ 
+-	ctx = os_malloc(sizeof(*ctx));
++	ctx = EVP_CIPHER_CTX_new();
+ 	if (ctx == NULL)
+ 		return NULL;
+-	EVP_CIPHER_CTX_init(ctx);
+ 	if (EVP_EncryptInit_ex(ctx, type, NULL, key, NULL) != 1) {
+ 		os_free(ctx);
+ 		return NULL;
+@@ -257,7 +257,7 @@
+ 		wpa_printf(MSG_ERROR, "OpenSSL: Unexpected padding length %d "
+ 			   "in AES encrypt", len);
+ 	}
+-	EVP_CIPHER_CTX_cleanup(c);
++	EVP_CIPHER_CTX_free(c);
+ 	os_free(c);
+ }
+ 
+@@ -271,10 +271,9 @@
+ 	if (type == NULL)
+ 		return NULL;
+ 
+-	ctx = os_malloc(sizeof(*ctx));
++	ctx = EVP_CIPHER_CTX_new();
+ 	if (ctx == NULL)
+ 		return NULL;
+-	EVP_CIPHER_CTX_init(ctx);
+ 	if (EVP_DecryptInit_ex(ctx, type, NULL, key, NULL) != 1) {
+ 		os_free(ctx);
+ 		return NULL;
+@@ -308,7 +307,7 @@
+ 		wpa_printf(MSG_ERROR, "OpenSSL: Unexpected padding length %d "
+ 			   "in AES decrypt", len);
+ 	}
+-	EVP_CIPHER_CTX_cleanup(c);
++	EVP_CIPHER_CTX_free(c);
+ 	os_free(ctx);
+ }
+ 
+@@ -352,8 +351,8 @@
+ 
+ 
+ struct crypto_cipher {
+-	EVP_CIPHER_CTX enc;
+-	EVP_CIPHER_CTX dec;
++	EVP_CIPHER_CTX *enc;
++	EVP_CIPHER_CTX *dec;
+ };
+ 
+ 
+@@ -412,23 +411,32 @@
+ 		return NULL;
+ 	}
+ 
+-	EVP_CIPHER_CTX_init(&ctx->enc);
+-	EVP_CIPHER_CTX_set_padding(&ctx->enc, 0);
+-	if (!EVP_EncryptInit_ex(&ctx->enc, cipher, NULL, NULL, NULL) ||
+-	    !EVP_CIPHER_CTX_set_key_length(&ctx->enc, key_len) ||
+-	    !EVP_EncryptInit_ex(&ctx->enc, NULL, NULL, key, iv)) {
+-		EVP_CIPHER_CTX_cleanup(&ctx->enc);
++	ctx->enc = EVP_CIPHER_CTX_new();
++	if (!ctx->enc) {
++		os_free(ctx);
++		return NULL;
++	}
++	EVP_CIPHER_CTX_set_padding(ctx->enc, 0);
++	if (!EVP_EncryptInit_ex(ctx->enc, cipher, NULL, NULL, NULL) ||
++	    !EVP_CIPHER_CTX_set_key_length(ctx->enc, key_len) ||
++	    !EVP_EncryptInit_ex(ctx->enc, NULL, NULL, key, iv)) {
++		EVP_CIPHER_CTX_free(ctx->enc);
+ 		os_free(ctx);
+ 		return NULL;
+ 	}
+ 
+-	EVP_CIPHER_CTX_init(&ctx->dec);
+-	EVP_CIPHER_CTX_set_padding(&ctx->dec, 0);
+-	if (!EVP_DecryptInit_ex(&ctx->dec, cipher, NULL, NULL, NULL) ||
+-	    !EVP_CIPHER_CTX_set_key_length(&ctx->dec, key_len) ||
+-	    !EVP_DecryptInit_ex(&ctx->dec, NULL, NULL, key, iv)) {
+-		EVP_CIPHER_CTX_cleanup(&ctx->enc);
+-		EVP_CIPHER_CTX_cleanup(&ctx->dec);
++	ctx->dec = EVP_CIPHER_CTX_new();
++	if (!ctx->dec) {
++		EVP_CIPHER_CTX_free(ctx->enc);
++		os_free(ctx);
++		return NULL;
++	}
++	EVP_CIPHER_CTX_set_padding(ctx->dec, 0);
++	if (!EVP_DecryptInit_ex(ctx->dec, cipher, NULL, NULL, NULL) ||
++	    !EVP_CIPHER_CTX_set_key_length(ctx->dec, key_len) ||
++	    !EVP_DecryptInit_ex(ctx->dec, NULL, NULL, key, iv)) {
++		EVP_CIPHER_CTX_free(ctx->enc);
++		EVP_CIPHER_CTX_free(ctx->dec);
+ 		os_free(ctx);
+ 		return NULL;
+ 	}
+@@ -441,7 +449,7 @@
+ 			  u8 *crypt, size_t len)
+ {
+ 	int outl;
+-	if (!EVP_EncryptUpdate(&ctx->enc, crypt, &outl, plain, len))
++	if (!EVP_EncryptUpdate(ctx->enc, crypt, &outl, plain, len))
+ 		return -1;
+ 	return 0;
+ }
+@@ -452,7 +460,7 @@
+ {
+ 	int outl;
+ 	outl = len;
+-	if (!EVP_DecryptUpdate(&ctx->dec, plain, &outl, crypt, len))
++	if (!EVP_DecryptUpdate(ctx->dec, plain, &outl, crypt, len))
+ 		return -1;
+ 	return 0;
+ }
+@@ -460,8 +468,8 @@
+ 
+ void crypto_cipher_deinit(struct crypto_cipher *ctx)
+ {
+-	EVP_CIPHER_CTX_cleanup(&ctx->enc);
+-	EVP_CIPHER_CTX_cleanup(&ctx->dec);
++	EVP_CIPHER_CTX_free(ctx->enc);
++	EVP_CIPHER_CTX_free(ctx->dec);
+ 	os_free(ctx);
+ }
+ 
+@@ -479,28 +487,31 @@
+ 	if (dh == NULL)
+ 		return NULL;
+ 
+-	dh->g = BN_new();
+-	if (dh->g == NULL || BN_set_word(dh->g, 2) != 1)
+-		goto err;
+-
+-	dh->p = get_group5_prime();
+-	if (dh->p == NULL)
+-		goto err;
+-
++	{
++		BIGNUM *p_, *g_;
++		g_ = BN_new();
++		p_ = get_group5_prime();
++		if (!g_ || BN_set_word(g_, 2) != 1 || !p_ ||
++		    DH_set0_pqg(dh, p_, NULL, g_) != 1) {
++			BN_free(p_);
++			BN_free(g_);
++			goto err;
++		}
++	}
+ 	if (DH_generate_key(dh) != 1)
+ 		goto err;
+ 
+-	publen = BN_num_bytes(dh->pub_key);
++	publen = BN_num_bytes(DH_get0_pub_key(dh));
+ 	pubkey = wpabuf_alloc(publen);
+ 	if (pubkey == NULL)
+ 		goto err;
+-	privlen = BN_num_bytes(dh->priv_key);
++	privlen = BN_num_bytes(DH_get0_priv_key(dh));
+ 	privkey = wpabuf_alloc(privlen);
+ 	if (privkey == NULL)
+ 		goto err;
+ 
+-	BN_bn2bin(dh->pub_key, wpabuf_put(pubkey, publen));
+-	BN_bn2bin(dh->priv_key, wpabuf_put(privkey, privlen));
++	BN_bn2bin(DH_get0_pub_key(dh), wpabuf_put(pubkey, publen));
++	BN_bn2bin(DH_get0_priv_key(dh), wpabuf_put(privkey, privlen));
+ 
+ 	*priv = privkey;
+ 	*publ = pubkey;
+@@ -522,22 +533,22 @@
+ 	if (dh == NULL)
+ 		return NULL;
+ 
+-	dh->g = BN_new();
+-	if (dh->g == NULL || BN_set_word(dh->g, 2) != 1)
+-		goto err;
+-
+-	dh->p = get_group5_prime();
+-	if (dh->p == NULL)
+-		goto err;
+-
+-	dh->priv_key = BN_bin2bn(wpabuf_head(priv), wpabuf_len(priv), NULL);
+-	if (dh->priv_key == NULL)
+-		goto err;
+-
+-	dh->pub_key = BN_bin2bn(wpabuf_head(publ), wpabuf_len(publ), NULL);
+-	if (dh->pub_key == NULL)
+-		goto err;
+-
++	{
++		BIGNUM *p_, *g_, *priv_key_, *pub_key_;
++		g_ = BN_new();
++		p_ = get_group5_prime();
++		priv_key_ = BN_bin2bn(wpabuf_head(priv), wpabuf_len(priv), NULL);
++		pub_key_ = BN_bin2bn(wpabuf_head(publ), wpabuf_len(publ), NULL);
++		if (!g_ || BN_set_word(g_, 2) != 1 || !p_ || !priv_key_ ||
++		    !pub_key_ || DH_set0_pqg(dh, p_, NULL, g_) != 1 ||
++		    DH_set0_key(dh, pub_key_, priv_key_) != 1) {
++			BN_free(p_);
++			BN_free(g_);
++			BN_clear_free(priv_key_);
++			BN_free(pub_key_);
++			goto err;
++		}
++	}
+ 	if (DH_generate_key(dh) != 1)
+ 		goto err;
+ 
+@@ -597,7 +608,7 @@
+ 
+ 
+ struct crypto_hash {
+-	HMAC_CTX ctx;
++	HMAC_CTX *ctx;
+ };
+ 
+ 
+@@ -632,12 +643,16 @@
+ 	ctx = os_zalloc(sizeof(*ctx));
+ 	if (ctx == NULL)
+ 		return NULL;
+-	HMAC_CTX_init(&ctx->ctx);
++	ctx->ctx = HMAC_CTX_new();
++	if (!ctx->ctx) {
++		os_free(ctx);
++		return NULL;
++	}
+ 
+ #if OPENSSL_VERSION_NUMBER < 0x00909000
+-	HMAC_Init_ex(&ctx->ctx, key, key_len, md, NULL);
++	HMAC_Init_ex(ctx->ctx, key, key_len, md, NULL);
+ #else /* openssl < 0.9.9 */
+-	if (HMAC_Init_ex(&ctx->ctx, key, key_len, md, NULL) != 1) {
++	if (HMAC_Init_ex(ctx->ctx, key, key_len, md, NULL) != 1) {
+ 		os_free(ctx);
+ 		return NULL;
+ 	}
+@@ -651,7 +666,7 @@
+ {
+ 	if (ctx == NULL)
+ 		return;
+-	HMAC_Update(&ctx->ctx, data, len);
++	HMAC_Update(ctx->ctx, data, len);
+ }
+ 
+ 
+@@ -670,12 +685,12 @@
+ 
+ 	mdlen = *len;
+ #if OPENSSL_VERSION_NUMBER < 0x00909000
+-	HMAC_Final(&ctx->ctx, mac, &mdlen);
++	HMAC_Final(ctx->ctx, mac, &mdlen);
+ 	res = 1;
+ #else /* openssl < 0.9.9 */
+-	res = HMAC_Final(&ctx->ctx, mac, &mdlen);
++	res = HMAC_Final(ctx->ctx, mac, &mdlen);
+ #endif /* openssl < 0.9.9 */
+-	HMAC_CTX_cleanup(&ctx->ctx);
++	HMAC_CTX_free(ctx->ctx);
+ 	os_free(ctx);
+ 
+ 	if (res == 1) {
+@@ -707,30 +722,31 @@
+ int hmac_sha1_vector(const u8 *key, size_t key_len, size_t num_elem,
+ 		     const u8 *addr[], const size_t *len, u8 *mac)
+ {
+-	HMAC_CTX ctx;
++	HMAC_CTX *ctx = HMAC_CTX_new();
+ 	size_t i;
+ 	unsigned int mdlen;
+ 	int res;
+ 
+-	HMAC_CTX_init(&ctx);
++	if (!ctx)
++		return -1;
+ #if OPENSSL_VERSION_NUMBER < 0x00909000
+-	HMAC_Init_ex(&ctx, key, key_len, EVP_sha1(), NULL);
++	HMAC_Init_ex(ctx, key, key_len, EVP_sha1(), NULL);
+ #else /* openssl < 0.9.9 */
+-	if (HMAC_Init_ex(&ctx, key, key_len, EVP_sha1(), NULL) != 1)
++	if (HMAC_Init_ex(ctx, key, key_len, EVP_sha1(), NULL) != 1)
+ 		return -1;
+ #endif /* openssl < 0.9.9 */
+ 
+ 	for (i = 0; i < num_elem; i++)
+-		HMAC_Update(&ctx, addr[i], len[i]);
++		HMAC_Update(ctx, addr[i], len[i]);
+ 
+ 	mdlen = 20;
+ #if OPENSSL_VERSION_NUMBER < 0x00909000
+-	HMAC_Final(&ctx, mac, &mdlen);
++	HMAC_Final(ctx, mac, &mdlen);
+ 	res = 1;
+ #else /* openssl < 0.9.9 */
+-	res = HMAC_Final(&ctx, mac, &mdlen);
++	res = HMAC_Final(ctx, mac, &mdlen);
+ #endif /* openssl < 0.9.9 */
+-	HMAC_CTX_cleanup(&ctx);
++	HMAC_CTX_free(ctx);
+ 
+ 	return res == 1 ? 0 : -1;
+ }
+@@ -748,30 +764,31 @@
+ int hmac_sha256_vector(const u8 *key, size_t key_len, size_t num_elem,
+ 		       const u8 *addr[], const size_t *len, u8 *mac)
+ {
+-	HMAC_CTX ctx;
++	HMAC_CTX *ctx = HMAC_CTX_new();
+ 	size_t i;
+ 	unsigned int mdlen;
+ 	int res;
+ 
+-	HMAC_CTX_init(&ctx);
++	if (!ctx)
++		return -1;
+ #if OPENSSL_VERSION_NUMBER < 0x00909000
+-	HMAC_Init_ex(&ctx, key, key_len, EVP_sha256(), NULL);
++	HMAC_Init_ex(ctx, key, key_len, EVP_sha256(), NULL);
+ #else /* openssl < 0.9.9 */
+-	if (HMAC_Init_ex(&ctx, key, key_len, EVP_sha256(), NULL) != 1)
++	if (HMAC_Init_ex(ctx, key, key_len, EVP_sha256(), NULL) != 1)
+ 		return -1;
+ #endif /* openssl < 0.9.9 */
+ 
+ 	for (i = 0; i < num_elem; i++)
+-		HMAC_Update(&ctx, addr[i], len[i]);
++		HMAC_Update(ctx, addr[i], len[i]);
+ 
+ 	mdlen = 32;
+ #if OPENSSL_VERSION_NUMBER < 0x00909000
+-	HMAC_Final(&ctx, mac, &mdlen);
++	HMAC_Final(ctx, mac, &mdlen);
+ 	res = 1;
+ #else /* openssl < 0.9.9 */
+-	res = HMAC_Final(&ctx, mac, &mdlen);
++	res = HMAC_Final(ctx, mac, &mdlen);
+ #endif /* openssl < 0.9.9 */
+-	HMAC_CTX_cleanup(&ctx);
++	HMAC_CTX_free(ctx);
+ 
+ 	return res == 1 ? 0 : -1;
+ }
+--- a/src/crypto/tls_openssl.c
++++ b/src/crypto/tls_openssl.c
+@@ -97,6 +97,9 @@
+ 
+ 
+ struct tls_connection {
++	u8 master_key[48];
++	u8 client_random[SSL3_RANDOM_SIZE];
++	u8 server_random[SSL3_RANDOM_SIZE];
+ 	struct tls_context *context;
+ 	SSL *ssl;
+ 	BIO *ssl_in, *ssl_out;
+@@ -521,7 +524,7 @@
+ 		wpa_printf(MSG_DEBUG, "OpenSSL: Loaded CA certificate for "
+ 			   "system certificate store: subject='%s'", buf);
+ 
+-		if (!X509_STORE_add_cert(ssl_ctx->cert_store, cert)) {
++		if (!X509_STORE_add_cert(SSL_CTX_get_cert_store(ssl_ctx), cert)) {
+ 			tls_show_errors(MSG_WARNING, __func__,
+ 					"Failed to add ca_cert to OpenSSL "
+ 					"certificate store");
+@@ -778,7 +781,7 @@
+ #endif /* CONFIG_FIPS */
+ 		SSL_load_error_strings();
+ 		SSL_library_init();
+-#if (OPENSSL_VERSION_NUMBER >= 0x0090800fL) && !defined(OPENSSL_NO_SHA256)
++#if (OPENSSL_VERSION_NUMBER >= 0x0090800fL) && !defined(OPENSSL_NO_SHA256) && !defined(LIBRESSL_VERSION_NUMBER)
+ 		EVP_add_digest(EVP_sha256());
+ #endif /* OPENSSL_NO_SHA256 */
+ 		/* TODO: if /dev/urandom is available, PRNG is seeded
+@@ -793,7 +796,9 @@
+ 		 * versions, but it looks like OpenSSL 1.0.0 does not do that
+ 		 * anymore.
+ 		 */
++#ifndef LIBRESSL_VERSION_NUMBER
+ 		EVP_add_cipher(EVP_rc2_40_cbc());
++#endif
+ #endif /* OPENSSL_NO_RC2 */
+ 		PKCS12_PBE_add();
+ #endif  /* PKCS12_FUNCS */
+@@ -1533,7 +1538,7 @@
+ 	X509_LOOKUP *lookup;
+ 	int ret = 0;
+ 
+-	lookup = X509_STORE_add_lookup(ssl_ctx->cert_store,
++	lookup = X509_STORE_add_lookup(SSL_CTX_get_cert_store(ssl_ctx),
+ 				       X509_LOOKUP_file());
+ 	if (lookup == NULL) {
+ 		tls_show_errors(MSG_WARNING, __func__,
+@@ -1569,9 +1574,8 @@
+ 	 * Remove previously configured trusted CA certificates before adding
+ 	 * new ones.
+ 	 */
+-	X509_STORE_free(ssl_ctx->cert_store);
+-	ssl_ctx->cert_store = X509_STORE_new();
+-	if (ssl_ctx->cert_store == NULL) {
++	SSL_CTX_set_cert_store(ssl_ctx, X509_STORE_new());
++	if (SSL_CTX_get_cert_store(ssl_ctx) == NULL) {
+ 		wpa_printf(MSG_DEBUG, "OpenSSL: %s - failed to allocate new "
+ 			   "certificate store", __func__);
+ 		return -1;
+@@ -1627,7 +1631,7 @@
+ 			return -1;
+ 		}
+ 
+-		if (!X509_STORE_add_cert(ssl_ctx->cert_store, cert)) {
++		if (!X509_STORE_add_cert(SSL_CTX_get_cert_store(ssl_ctx), cert)) {
+ 			unsigned long err = ERR_peek_error();
+ 			tls_show_errors(MSG_WARNING, __func__,
+ 					"Failed to add ca_cert_blob to "
+@@ -1665,11 +1669,11 @@
+ 		for (i = 0; i < sk_X509_INFO_num(stack); ++i) {
+ 			X509_INFO *info = sk_X509_INFO_value(stack, i);
+ 			if (info->x509) {
+-				X509_STORE_add_cert(ssl_ctx->cert_store,
++				X509_STORE_add_cert(SSL_CTX_get_cert_store(ssl_ctx),
+ 						    info->x509);
+ 			}
+ 			if (info->crl) {
+-				X509_STORE_add_crl(ssl_ctx->cert_store,
++				X509_STORE_add_crl(SSL_CTX_get_cert_store(ssl_ctx),
+ 						   info->crl);
+ 			}
+ 		}
+@@ -2135,15 +2139,14 @@
+ 		return -1;
+ 
+ 	/* start off the same as tls_connection_ca_cert */
+-	X509_STORE_free(ssl_ctx->cert_store);
+-	ssl_ctx->cert_store = X509_STORE_new();
+-	if (ssl_ctx->cert_store == NULL) {
++	SSL_CTX_set_cert_store(ssl_ctx, X509_STORE_new());
++	if (SSL_CTX_get_cert_store(ssl_ctx) == NULL) {
+ 		wpa_printf(MSG_DEBUG, "OpenSSL: %s - failed to allocate new "
+ 			   "certificate store", __func__);
+ 		X509_free(cert);
+ 		return -1;
+ 	}
+-	if (!X509_STORE_add_cert(ssl_ctx->cert_store, cert)) {
++	if (!X509_STORE_add_cert(SSL_CTX_get_cert_store(ssl_ctx), cert)) {
+ 		unsigned long err = ERR_peek_error();
+ 		tls_show_errors(MSG_WARNING, __func__,
+ 				"Failed to add CA certificate from engine "
+@@ -2525,16 +2528,20 @@
+ 	if (conn == NULL || keys == NULL)
+ 		return -1;
+ 	ssl = conn->ssl;
+-	if (ssl == NULL || ssl->s3 == NULL || ssl->session == NULL)
++	if (ssl == NULL || SSL_get_session(ssl) == NULL)
+ 		return -1;
+ 
+ 	os_memset(keys, 0, sizeof(*keys));
+-	keys->master_key = ssl->session->master_key;
+-	keys->master_key_len = ssl->session->master_key_length;
+-	keys->client_random = ssl->s3->client_random;
+-	keys->client_random_len = SSL3_RANDOM_SIZE;
+-	keys->server_random = ssl->s3->server_random;
+-	keys->server_random_len = SSL3_RANDOM_SIZE;
++	keys->master_key = conn->master_key;
++	keys->master_key_len = SSL_SESSION_get_master_key(
++		SSL_get_session(ssl), conn->master_key,
++		sizeof(conn->master_key));
++	keys->client_random = conn->client_random;
++	keys->client_random_len = SSL_get_client_random(
++		ssl, conn->client_random, sizeof(conn->client_random));
++	keys->server_random = conn->server_random;
++	keys->server_random_len = SSL_get_server_random(
++		ssl, conn->server_random, sizeof(conn->server_random));
+ 
+ 	return 0;
+ #endif /* CONFIG_FIPS */
+@@ -3062,7 +3069,7 @@
+ 		return 0;
+ 	}
+ 
+-	store = SSL_CTX_get_cert_store(s->ctx);
++	store = SSL_CTX_get_cert_store(SSL_get_SSL_CTX(s));
+ 	if (conn->peer_issuer) {
+ 		debug_print_cert(conn->peer_issuer, "Add OCSP issuer");
+ 
+@@ -3359,38 +3366,43 @@
+ int tls_connection_get_keyblock_size(void *tls_ctx,
+ 				     struct tls_connection *conn)
+ {
++	const SSL_CIPHER *ssl_cipher;
+ 	const EVP_CIPHER *c;
+ 	const EVP_MD *h;
+-	int md_size;
++	int cipher, digest, mac_key_len, enc_key_len, fixed_iv_len;
+ 
+-	if (conn == NULL || conn->ssl == NULL ||
+-	    conn->ssl->enc_read_ctx == NULL ||
+-	    conn->ssl->enc_read_ctx->cipher == NULL ||
+-	    conn->ssl->read_hash == NULL)
++	if (conn == NULL || conn->ssl == NULL)
+ 		return -1;
+ 
+-	c = conn->ssl->enc_read_ctx->cipher;
+-#if OPENSSL_VERSION_NUMBER >= 0x00909000L
+-	h = EVP_MD_CTX_md(conn->ssl->read_hash);
+-#else
+-	h = conn->ssl->read_hash;
+-#endif
+-	if (h)
+-		md_size = EVP_MD_size(h);
+-#if OPENSSL_VERSION_NUMBER >= 0x10000000L && OPENSSL_VERSION_NUMBER < 0x10100000L \
+-    && LIBRESSL_VERSION_NUMBER < 0x20700000L
+-	else if (conn->ssl->s3)
+-		md_size = conn->ssl->s3->tmp.new_mac_secret_size;
+-#endif
+-	else
++	ssl_cipher = SSL_get_current_cipher(conn->ssl);
++	if (!ssl_cipher)
+ 		return -1;
++	cipher = SSL_CIPHER_get_cipher_nid(ssl_cipher);
++	digest = SSL_CIPHER_get_digest_nid(ssl_cipher);
++	if (cipher < 0 || digest < 0 || cipher == NID_undef)
++		return -1;
++	c = EVP_get_cipherbynid(cipher);
++	if (!c)
++		return -1;
++	enc_key_len = EVP_CIPHER_key_length(c);
++	if (EVP_CIPHER_mode(c) == EVP_CIPH_GCM_MODE ||
++	    EVP_CIPHER_mode(c) == EVP_CIPH_CCM_MODE)
++		fixed_iv_len = 4;
++	else
++		fixed_iv_len = EVP_CIPHER_iv_length(c);
++	if (digest == NID_undef) {
++		mac_key_len = 0;
++	} else {
++		h = EVP_get_digestbynid(digest);
++		if (!h)
++			return -1;
++		mac_key_len = EVP_MD_size(h);
++	}
+ 
+-	wpa_printf(MSG_DEBUG, "OpenSSL: keyblock size: key_len=%d MD_size=%d "
+-		   "IV_len=%d", EVP_CIPHER_key_length(c), md_size,
+-		   EVP_CIPHER_iv_length(c));
+-	return 2 * (EVP_CIPHER_key_length(c) +
+-		    md_size +
+-		    EVP_CIPHER_iv_length(c));
++	wpa_printf(MSG_DEBUG, "OpenSSL: keyblock size: mac_key_len=%d "
++		   "enc_key_len=%d fixed_iv_len=%d",
++		   mac_key_len, enc_key_len, fixed_iv_len);
++	return 2 * (mac_key_len + enc_key_len + fixed_iv_len);
+ }
+ 
+ 
+@@ -3421,11 +3433,18 @@
+ 	if (conn == NULL || conn->session_ticket_cb == NULL)
+ 		return 0;
+ 
+-	ret = conn->session_ticket_cb(conn->session_ticket_cb_ctx,
+-				      conn->session_ticket,
+-				      conn->session_ticket_len,
+-				      s->s3->client_random,
+-				      s->s3->server_random, secret);
++	{
++		unsigned char client_random[SSL3_RANDOM_SIZE];
++		unsigned char server_random[SSL3_RANDOM_SIZE];
++
++		SSL_get_client_random(s, client_random, sizeof(client_random));
++		SSL_get_server_random(s, server_random, sizeof(server_random));
++		ret = conn->session_ticket_cb(conn->session_ticket_cb_ctx,
++					      conn->session_ticket,
++					      conn->session_ticket_len,
++					      client_random,
++					      server_random, secret);
++	}
+ 	os_free(conn->session_ticket);
+ 	conn->session_ticket = NULL;
+ 
