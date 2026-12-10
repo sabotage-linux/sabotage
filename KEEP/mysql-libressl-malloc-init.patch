@@ -1,0 +1,14 @@
+--- mysql-5.6.49/sql/mysqld.cc
++++ mysql-5.6.49/sql/mysqld.cc
+@@ -4376,9 +4376,10 @@ {
+ {
+ #ifdef HAVE_OPENSSL
+ #if OPENSSL_VERSION_NUMBER < 0x10100000L
+   CRYPTO_malloc_init();
+-#else /* OPENSSL_VERSION_NUMBER < 0x10100000L */
++#elif !defined(LIBRESSL_VERSION_NUMBER)
++  /* LibreSSL reports version 2.0.0 but has no OPENSSL_malloc_init. */
+   OPENSSL_malloc_init();
+ #endif /* OPENSSL_VERSION_NUMBER < 0x10100000L */
+   ssl_start();
+ #ifndef EMBEDDED_LIBRARY

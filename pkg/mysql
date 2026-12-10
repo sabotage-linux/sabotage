@@ -16,6 +16,7 @@ readline
 
 [build]
 patch -p1 < "$K"/mysql-srv_buf_size.patch
+patch -p1 < "$K"/mysql-libressl-malloc-init.patch
 sed -i '/OPENSSL_MAJOR_VERSION/s/1/2/' cmake/ssl.cmake
 
 # prevent installation of 10K tests, 180MB, + and additional 35MB of symlinks
@@ -61,7 +62,6 @@ CC="$CC -DTHD_LIB_LT=1 -Dthd_lib_detected=2" cmake \
   -DWITH_UNIT_TESTS=OFF \
   -DMANUFACTURER=YourMOM \
   -DWITH_EXTRA_CHARSETS=none \
-  -DCMAKE_BUILD_TYPE=MinSizeRel \
   -DCMAKE_C_FLAGS="-D__STDC_ISO_10646__ -DSHM_R=0400 -DSHM_W=0400" \
   -DWITH_READLINE=OFF \
   -DWITH_LIBEDIT=system \
@@ -75,6 +75,5 @@ CC="$CC -DTHD_LIB_LT=1 -Dthd_lib_detected=2" make -j$MAKE_THREADS VERBOSE=1
 #  -DWITH_READLINE=OFF \
 #  -DWITH_LIBEDIT=system \
 
-# possible CMAKE_BUILD_TYPEs: Debug, Release, RelWithDebInfo and MinSizeRel
 
 make DESTDIR="$butch_install_dir" install
