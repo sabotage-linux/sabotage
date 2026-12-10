@@ -1,7 +1,6 @@
 [mirrors]
 http://cairographics.org/releases/pixman-0.40.0.tar.gz
 http://distfiles.lesslinux.org/pixman-0.40.0.tar.gz
-http://cairographics.org/releases/pixman-0.40.0.tar.gz
 http://www.x.org/releases/individual/lib/pixman-0.40.0.tar.gz
 
 [vars]
