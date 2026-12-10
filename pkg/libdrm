@@ -4,7 +4,7 @@ https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz
 [vars]
 filesize=437244
 sha512=ef2abddea59d1e93c83a48de920431b839ab50d6071ef4da3cf126e7d64ba7b235f2e34e1169d49ad9de2937a0a18acd66bb8d324b067239b1136e0ddbe792a1
-pkgver=5
+pkgver=6
 
 [deps]
 kernel-headers
@@ -24,6 +24,7 @@ CFLAGS="-D_GNU_SOURCE $optcflags -include sys/sysmacros.h" LDFLAGS="$optldflags"
 muon setup \
   -D prefix="${butch_prefix:-/}" \
   -D buildtype=release \
+  -D default_library=both \
   -D tests=false \
   -D cairo-tests=disabled \
   -D intel=enabled \
