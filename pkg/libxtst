@@ -5,11 +5,9 @@ http://xorg.freedesktop.org/releases/individual/lib/libXtst-1.2.4.tar.xz
 [vars]
 filesize=287636
 sha512=f2f4e01239b892b8e26284cede90feb4fe7738beb243bca0f6adb349029f8bf87b5a482911edcd2401733c92ef78eec07fcd455b92e5b8c4828374769e60098d
-pkgver=2
-
+pkgver=3
 [deps]
-recordproto
-xproto
+xorgproto
 libx11
 libxext
 libxi

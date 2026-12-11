@@ -5,14 +5,12 @@ http://xorg.freedesktop.org/releases/individual/lib/libXfont-1.5.4.tar.gz
 [vars]
 filesize=659706
 sha512=3627b6c767e028344b4ca11638538dc8c35548856031c4442c4d76423d068298caa2180d682e3f074d90145b9e7ea5d439a6ee9b4b6124e50dd660b88bb2ecbd
-pkgver=2
-
+pkgver=3
 [deps]
 util-macros
 freetype
 libfontenc
-xproto
-fontsproto
+xorgproto
 xtrans
 zlib
 

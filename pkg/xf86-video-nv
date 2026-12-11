@@ -4,11 +4,11 @@ http://xorg.freedesktop.org/releases/individual/driver/xf86-video-nv-2.1.21.tar.
 [vars]
 filesize=424091
 sha512=97cec43100b00609d43cf45937bafea387fd656cb5e321fcbed426973320097ba6601e4e548026618b3cf0c480f58956874a201791dc0cc39297b5fd54979ca7
-pkgver=2
+pkgver=3
 desc='driver for nvidia hardware up to GTX with GT200 chip'
 
 [deps]
-xproto
+xorgproto
 libx11
 xorg-server
 

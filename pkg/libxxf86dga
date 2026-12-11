@@ -5,12 +5,10 @@ http://xorg.freedesktop.org/releases/individual/lib/libXxf86dga-1.1.6.tar.xz
 [vars]
 filesize=267760
 sha512=61f7954471df63840ffb5e82347018e285d30d64d4d0a97770ca031c8554a0f52d1b007ab8342a283cd2f0d534f564fb59f57ec92515714f20a7d145912c65d9
-pkgver=2
-
+pkgver=3
 [deps]
 libxext
-xf86dgaproto
-xf86vidmodeproto
+xorgproto
 
 [build]
 [ -n "$CROSS_COMPILE" ] && \

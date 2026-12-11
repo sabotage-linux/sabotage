@@ -5,17 +5,12 @@ http://xorg.freedesktop.org/releases/individual/lib/libX11-1.8.5.tar.xz
 [vars]
 filesize=1811288
 sha512=5274f6073ead119c8f915d302f1e2bf9579f88d28a2a2d084a4be2050b14fb605efe91099c89ba55aeb7ad36ae0ecbd519b0808be0e29f56367d5dd8faa063d3
-pkgver=3
-
+pkgver=4
 [deps]
 util-macros
 libxcb
-xproto
-xextproto
+xorgproto
 xtrans
-kbproto
-inputproto
-xf86bigfontproto
 
 [build]
 [ -n "$CROSS_COMPILE" ] && \

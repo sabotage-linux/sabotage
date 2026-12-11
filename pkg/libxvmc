@@ -5,10 +5,9 @@ http://xorg.freedesktop.org/releases/individual/lib/libXvMC-1.0.13.tar.xz
 [vars]
 filesize=274180
 sha512=c9d0f73884a586efb9ea4f77fc8555f60d940077d7dff8eaa765b86345c8b4e3d80b860f68191d2830c272b9e464c08450fbb51bb64819753a6f4228c71861ac
-pkgver=2
-
+pkgver=3
 [deps]
-xproto
+xorgproto
 libx11
 libxv
 

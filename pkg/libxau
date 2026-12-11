@@ -2,7 +2,7 @@
 pkgconf
 
 [deps]
-xproto
+xorgproto
 
 [vars]
 filesize=295297

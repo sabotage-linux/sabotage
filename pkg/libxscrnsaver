@@ -5,14 +5,11 @@ http://xorg.freedesktop.org/releases/individual/lib/libXScrnSaver-1.2.4.tar.xz
 [vars]
 filesize=264384
 sha512=e4395af85f8496618afb23ffdaca1a75f5e3d213478d8dc73249cbc9840d7b993ba7513dbf6015cb38b48fe3f2223496365158a148dd5e1ac7475c5ee569e28c
-pkgver=2
-
+pkgver=3
 [deps]
-xproto
+xorgproto
 libx11
 libxext
-xextproto
-scrnsaverproto
 
 [build]
 cp -f "$K"/config.sub .

@@ -5,13 +5,12 @@ http://xorg.freedesktop.org/releases/individual/lib/libfontenc-1.1.7.tar.xz
 [vars]
 filesize=272752
 sha512=fd8578a81090fa938dd75ad9081ab62c6c54fa2535d1c6291afd799ac8dc7c344a43f07cea5cd4433af16df0d926c22e7c169877bc8b13d92584e7dec173d701
-pkgver=2
-
+pkgver=3
 [deps.host]
 pkgconf
 
 [deps]
-xproto
+xorgproto
 zlib
 
 [build]

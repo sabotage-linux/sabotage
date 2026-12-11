@@ -4,10 +4,9 @@ https://www.x.org/releases/individual/driver/xf86-video-cirrus-1.6.0.tar.xz
 [vars]
 filesize=303048
 sha512=d18260bdc486fbadf619e41a9e9d9ad08bda2434b877ab7504ba13aa1fdeb1f87bb397d9090d5cf0883325ad08799115d5f0ce098b5f75088a06b0a96894ed76
-pkgver=2
-
+pkgver=3
 [deps]
-xproto
+xorgproto
 libx11
 xorg-server
 

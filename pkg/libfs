@@ -5,12 +5,10 @@ http://xorg.freedesktop.org/releases/individual/lib/libFS-1.0.9.tar.xz
 [vars]
 filesize=287416
 sha512=7d012e62736c6d567931bad982eec221199d296f0fe41e1e7fde5575b8b928e9a8c644aa8746242bdfe72393635320b58774d9a519285765bd26d633588092b8
-pkgver=2
-
+pkgver=3
 [deps]
-xproto
+xorgproto
 libx11
-fontsproto
 
 [build]
 [ -n "$CROSS_COMPILE" ] && xconfflags="--host=$($CC -dumpmachine)"

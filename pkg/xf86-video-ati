@@ -4,10 +4,9 @@ http://xorg.freedesktop.org/releases/individual/driver/xf86-video-ati-19.1.0.tar
 [vars]
 filesize=904558
 sha512=73a81f6c492daf2e89067fb52b3033dc0fe6841f109627ddca1aee54a45a738c8c134443753a2a2aaa2c131e1d560057ebc76351ff2304c16407df3ff568fcd6
-pkgver=4
-
+pkgver=5
 [deps]
-xproto
+xorgproto
 libx11
 xorg-server
 glamor-egl

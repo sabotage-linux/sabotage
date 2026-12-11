@@ -4,13 +4,12 @@ https://xorg.freedesktop.org/archive/individual/app/xev-1.2.2.tar.bz2
 [vars]
 filesize=132596
 sha512=453fc18072e4d4fd088a1b2e918f3772aaa2c56b36c082deb41ec4d434d1579de75f447fc4e0507086c170152e02d6db8b60dc7fd87ae18a2e817448bd628fca
-pkgver=1
-
+pkgver=2
 [deps]
 libx11
 libxrandr
 util-macros
-xproto
+xorgproto
 
 [build]
 #patch -p1 < "$K"/some.patch

@@ -5,12 +5,10 @@ http://xorg.freedesktop.org/releases/individual/lib/libXv-1.0.12.tar.xz
 [vars]
 filesize=276020
 sha512=bdd00de1ce6a8911056181ab4de32f9e319a68567389162d4bc2e3c9946d5f3c60f87eb6c53f74c9b6a342255e591d5fef4a445a4ac8ca3c1b6fe87d42c51c1e
-pkgver=3
-
+pkgver=4
 [deps]
-xproto
+xorgproto
 libx11
-videoproto
 libxext
 
 [build]

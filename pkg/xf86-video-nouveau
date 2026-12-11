@@ -4,10 +4,9 @@ http://xorg.freedesktop.org/releases/individual/driver/xf86-video-nouveau-1.0.17
 [vars]
 filesize=632535
 sha512=adba58ba5298d1a5b3f9f8540f9ef2cb2e10e47bba8e374103ec2e1f92e915f5f4393ed0021168cd649646e12315135a1efcdf77e8fb1648e1295914d87279b2
-pkgver=5
-
+pkgver=6
 [deps]
-xproto
+xorgproto
 libx11
 libdrm
 xorg-server

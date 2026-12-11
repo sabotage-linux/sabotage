@@ -5,11 +5,10 @@ http://xorg.freedesktop.org/releases/individual/lib/libXxf86vm-1.1.5.tar.xz
 [vars]
 filesize=265384
 sha512=68226fcb9773a583ea417ab413146203dd7db6ff8a4d388285da972353355e11e179861a77c9fa284aefac025bb3bbf5a9537fa0bf246c782e0116a667c9d9b6
-pkgver=2
-
+pkgver=3
 [deps]
 libxext
-xf86vidmodeproto
+xorgproto
 
 [build]
 [ -n "$CROSS_COMPILE" ] && \

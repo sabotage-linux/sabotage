@@ -5,13 +5,11 @@ http://xorg.freedesktop.org/releases/individual/lib/libXrandr-1.5.3.tar.xz
 [vars]
 filesize=282316
 sha512=0c385fc304a872048ffca5cfb8789dfe3132e3126894d54b2fe642dff19d286e7ade1d2f6da894e03788df9c5cf31427c674e987143037b7d385b19285590edb
-pkgver=2
-
+pkgver=3
 [deps]
-xproto
+xorgproto
 libx11
 libxrender
-randrproto
 libxrender
 libxext
 

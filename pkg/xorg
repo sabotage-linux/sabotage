@@ -28,7 +28,7 @@ twm
 util-macros
 xauth
 xclock
-xextproto
+xorgproto
 xinit
 xkbcomp
 xkeyboard-config

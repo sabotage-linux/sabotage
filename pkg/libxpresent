@@ -4,11 +4,10 @@ https://www.x.org/releases/individual/lib/libXpresent-1.0.2.tar.xz
 [vars]
 filesize=265560
 sha512=7e12c386e5d1404db359f8004a141223b4c08a138a5589d087537ca667e9dd5cdc190f170a5fa991c1f8dd022896bb07bff540e262a0d30d542a3faea06d8c93
-pkgver=1
-
+pkgver=2
 [deps]
 libx11
-presentproto
+xorgproto
 
 [build]
 [ -n "$CROSS_COMPILE" ] && \

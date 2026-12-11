@@ -4,7 +4,7 @@ https://archive.mesa3d.org/mesa-26.2.8.tar.xz
 [vars]
 filesize=68811796
 sha512=5161492b96fcc2085a50d8a62db4e0ff5c2aeb9d50fdf9ffb4950052078dbea3d1e1bd0e17dd692dc93ec9645e18d0949fec52b2d5c6a0d1fe4ed39f813b409b
-pkgver=1
+pkgver=3
 tarball=mesa-26.2.8.tar.xz
 tardir=mesa-26.2.8
 desc='mesa 26.2.8 vulkan intel/amd and gallium iris/crocus/nouveau/virgl, no llvm, intel shaders prebuilt'
@@ -23,12 +23,7 @@ libxdamage
 libxshmfence
 libxxf86vm
 libxrandr
-glproto
-presentproto
-dri2proto
-dri3proto
-fixesproto
-damageproto
+xorgproto
 xcb-util-wm
 libva
 mesa2628-intel-shaders-tarball

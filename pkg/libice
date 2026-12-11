@@ -5,10 +5,9 @@ http://xorg.freedesktop.org/releases/individual/lib/libICE-1.1.1.tar.xz
 [vars]
 filesize=335960
 sha512=2f7833a25f31cc743ca95cb88f9a8403b50e19ffb5bf43bfef87ba405857d359789daaa9ec2391351237d958f16d35dbf082adb76d301e46d3a54162a6b452d3
-pkgver=2
-
+pkgver=3
 [deps]
-xproto
+xorgproto
 xtrans
 
 [deps.host]

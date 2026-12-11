@@ -5,10 +5,9 @@ http://xorg.freedesktop.org/archive/individual/lib/libXdamage-1.1.6.tar.xz
 [vars]
 filesize=257532
 sha512=624dcefa1c79064569df952892f7f1351dc19ad338ce73d1a57041e406cb3e18abe531bab352b93d1f0f5c9b5c6b2652cc84a8f1fbfcbba648343812695a8acb
-pkgver=2
-
+pkgver=3
 [deps]
-damageproto
+xorgproto
 libxfixes
 
 [build]

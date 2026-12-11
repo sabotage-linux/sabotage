@@ -4,16 +4,13 @@ https://mesa.freedesktop.org/archive/older-versions/13.x/13.0.6/mesa-13.0.6.tar.
 [vars]
 filesize=9179236
 sha512=2455e044647f674c2f1dd524143b61b8630713fa929bbf6fe1c981436a9c08dc933553d638a22b32d2799afb77be746355b48b1b20af172141c5b63891e94441
-pkgver=2
+pkgver=4
 option_radeon=true
 desc='mesalib opengl drivers. this version features intel, nouveau and radeon'
 
 [deps]
-dri2proto
-dri3proto
-presentproto
+xorgproto
 gettext
-glproto
 libdrm
 libxdamage
 libxext

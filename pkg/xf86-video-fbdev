@@ -5,10 +5,9 @@ http://xorg.freedesktop.org/releases/individual/driver/xf86-video-fbdev-0.5.0.ta
 [vars]
 filesize=388054
 sha512=aed59f23f376febb37b6ec0c62aaeba8979eee01018ea2211548827a622c06566aa729d59927c63c3ea126a929c4e050cc2eb7a5e6506f59c9edeecff130c46a
-pkgver=2
-
+pkgver=3
 [deps]
-xproto
+xorgproto
 libx11
 xorg-server
 

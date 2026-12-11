@@ -5,12 +5,10 @@ http://xorg.freedesktop.org/releases/individual/lib/libXext-1.3.5.tar.xz
 [vars]
 filesize=340108
 sha512=fd9805982dabfb14b1526c0cb71f94508003fa3fcd60560d387465afd891c1dca61927ae86278436d53f4b840cacd1f412071fdc3dce1d6f730610a9c163d59b
-pkgver=2
-
+pkgver=3
 [deps]
-xproto
+xorgproto
 libx11
-xextproto
 
 [build]
 [ -n "$CROSS_COMPILE" ] && \
