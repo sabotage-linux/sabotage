@@ -7,7 +7,7 @@
 # (can be verified with `butch checksum`)
 
 base_pkg='
-libz
+zlib-ng
 gmp
 mpfr
 mpc
