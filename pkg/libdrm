@@ -4,7 +4,7 @@ https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz
 [vars]
 filesize=437244
 sha512=ef2abddea59d1e93c83a48de920431b839ab50d6071ef4da3cf126e7d64ba7b235f2e34e1169d49ad9de2937a0a18acd66bb8d324b067239b1136e0ddbe792a1
-pkgver=6
+pkgver=7
 
 [deps]
 kernel-headers
@@ -17,6 +17,9 @@ muon
 samurai
 
 [build]
+patch -p1 < "$K"/libdrm-fourcc-awk.patch
+cp -f "$K"/libdrm-gen_table_fourcc.awk gen_table_fourcc.awk
+
 sed -i 's/drm_private uint32_t nouveau_debug/extern drm_private uint32_t nouveau_debug/' nouveau/private.h
 
 mkdir -p build

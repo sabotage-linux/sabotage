@@ -1,0 +1,30 @@
+libdrm: generate the fourcc table with awk, not python
+
+meson.build required a python3 installation only to run
+gen_table_fourcc.py, a small regex script that turns
+drm_fourcc.h into a static C table. ship the same logic
+as gen_table_fourcc.awk and run it with find_program('awk').
+output is byte-identical to the python version with both
+gawk and busybox awk, verified by diff. busybox awk is in
+stage0, so libdrm now builds in stage1 with no python3 at
+all. the python script stays upstream for reference until
+the next version bump.
+
+--- a/meson.build
++++ b/meson.build
+@@ -68,12 +68,13 @@
+ intel_atomics = false
+ lib_atomics = false
+ 
+-python3 = import('python').find_installation()
++awk_prog = find_program('awk')
+ format_mod_static_table = custom_target(
+   'format_mod_static_table',
+   output : 'generated_static_table_fourcc.h',
+   input : 'include/drm/drm_fourcc.h',
+-  command : [python3, files('gen_table_fourcc.py'), '@INPUT@', '@OUTPUT@'])
++  command : [awk_prog, '-f', files('gen_table_fourcc.awk'), '@INPUT@'],
++  capture : true)
+ 
+ dep_atomic_ops = dependency('atomic_ops', required : false)
+ if cc.links('''
