@@ -1,0 +1,22 @@
+util-linux: guard __has_include in c.h for old compilers
+
+util-linux 2.42.4 c.h uses __has_include(<stdcountof.h>) without a
+fallback define, unlike __has_attribute, __has_feature and
+__has_extension which the same header already guards. GCC older
+than 5 (stage1 gcc3 is 3.4.6) has no __has_include at all and dies
+with missing binary operator before token "(". Define it to 0
+when absent, the same pattern the header uses for the other
+feature macros. countof then falls through to the sizeof form.
+
+--- a/include/c.h
++++ b/include/c.h
+@@ -177,6 +177,9 @@
+ #define UL_BUILD_BUG_ON_ZERO(e) __extension__ (sizeof(struct { int:-!!(e); }))
+ #define BUILD_BUG_ON_NULL(e) ((void *)sizeof(struct { int:-!!(e); }))
+ 
++#ifndef __has_include
++# define __has_include(x) 0
++#endif
+ #if __has_include(<stdcountof.h>)
+ #include <stdcountof.h>
+ #define ARRAY_SIZE(arr) countof(arr)

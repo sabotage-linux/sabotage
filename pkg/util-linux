@@ -1,12 +1,13 @@
 [vars]
 tarball=util-linux-$(cat "$K"/util-linux.version).tar.xz
-pkgver=5
+pkgver=6
 
 [deps]
 util-linux-tarball
 termcap
 
 [build]
+patch -p1 < "$K"/util-linux-countof-hasinclude.patch
 # lsns rtnetlink include is upstream since 2.38+, patch dropped
 CFLAGS="-D_GNU_SOURCE $optcflags" \
 CPPFLAGS="-include sys/sysmacros.h" \

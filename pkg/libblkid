@@ -1,11 +1,12 @@
 [vars]
 tarball=util-linux-$(cat "$K"/util-linux.version).tar.xz
-pkgver=3
+pkgver=4
 
 [deps]
 util-linux-tarball
 
 [build]
+patch -p1 < "$K"/util-linux-countof-hasinclude.patch
 cp -f "$K"/config.sub config/
 
 [ -n "$CROSS_COMPILE" ] && xconfflags="--host=$($CC -dumpmachine)"
