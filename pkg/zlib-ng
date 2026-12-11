@@ -4,18 +4,28 @@ https://github.com/zlib-ng/zlib-ng/archive/refs/tags/2.3.3.tar.gz
 [vars]
 filesize=2447397
 sha512=e2057c764f1d5aaee738edee7e977182c5b097e3c95489dcd8de813f237d92a05daaa86d68d44b331d9fec5d1802586a8f6cfb658ba849874aaa14e72a8107f5
-pkgver=1
+pkgver=4
 tarball=zlib-ng-2.3.3.tar.gz
 tardir=zlib-ng-2.3.3
 desc='zlib-ng 2.3.3 with zlib compat layer, drop-in for zlib'
 
 [build]
+patch -p1 < "$K"/zlib-ng-std-probe.patch
+patch -p1 < "$K"/zlib-ng-atomic-guard.patch
+
 [ -n "$CROSS_COMPILE" ] && \
   xconfflags="--host=$($CC -dumpmachine)"
 
 # --zlib-compat gives libz.so.1 with same API/ABI as upstream
 # zlib, so existing consumers keep working without rebuild.
-CC="$CC" CFLAGS="$optcflags -fno-tree-slp-vectorize" \
+# -fno-tree-slp-vectorize only exists in gcc >= 4.6; stage1 gcc3
+# rejects it and zlib-ng configure aborts on any compiler output.
+case "$($CC -dumpversion)" in
+  3.*|4.[0-5]*) slpflag= ;;
+  *) slpflag=" -fno-tree-slp-vectorize" ;;
+esac
+
+CC="$CC" CFLAGS="$optcflags$slpflag" \
 LDFLAGS="$optldflags" \
   ./configure --prefix="$butch_prefix" --zlib-compat $xconfflags
 

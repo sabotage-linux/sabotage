@@ -1,0 +1,25 @@
+zlib-ng: probe -std=c11 instead of assuming it
+
+zlib-ng 2.3.3 configure appends -std=c11 to CFLAGS for every
+gcc or clang without checking support. GCC 3.4.6, the stage1
+compiler, does not know -std=c11 at all, so the very next
+compiler probe fails and configure aborts with the misleading
+compiler error reporting is too harsh message. Probe c11 first
+and fall back to gnu99, which gcc 3.4.6 accepts. Pure C99 is
+not enough here: zlib-ng sources still need GNU extensions.
+
+--- a/configure
++++ b/configure
+@@ -327,7 +327,11 @@
+   echo "$cc" | tee -a configure.log
+   CC="$cc"
+   if test "${CFLAGS#*"-std="}" = "$CFLAGS" ; then
+-    CFLAGS="${CFLAGS} -std=c11"
++    if $cc -std=c11 -c $test.c >/dev/null 2>&1; then
++      CFLAGS="${CFLAGS} -std=c11"
++    elif $cc -std=gnu99 -c $test.c >/dev/null 2>&1; then
++      CFLAGS="${CFLAGS} -std=gnu99"
++    fi
+   fi
+ 
+   # Re-check ARCH if the compiler is a cross-compiler.
