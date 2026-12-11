@@ -4,10 +4,10 @@ https://xcb.freedesktop.org/dist/xcb-proto-1.17.0.tar.xz
 [vars]
 filesize=151748
 sha512=34c3795e5a48a66d89b72ee1777fb0bede489d5ec07018e6c9ef3c13bdd60b0358fc2c04a1f0ed0acb5b681aeeb92033db579036e4f5edd967fe56714c03acdf
-pkgver=4
+pkgver=5
 
 [deps.host]
-python
+python3
 
 [build]
 [ -n "$CROSS_COMPILE" ] && \
@@ -17,8 +17,8 @@ python
 CPPFLAGS="-D_GNU_SOURCE" CFLAGS="$optcflags" CXXFLAGS="$optcflags" \
 LDFLAGS="$optldflags -Wl,-rpath-link=$butch_root_dir$butch_prefix/lib" \
   ./configure -C --prefix="$butch_prefix" --disable-nls $xconfflags \
-  am_cv_python_pythondir="$butch_prefix"/lib/python2.7/site-packages \
-  am_cv_python_pyexecdir="$butch_prefix"/lib/python2.7/site-packages \
+  am_cv_python_pythondir="$butch_prefix"/lib/python3.13/site-packages \
+  am_cv_python_pyexecdir="$butch_prefix"/lib/python3.13/site-packages \
 
 make V=1 -j$MAKE_THREADS
 make DESTDIR="$butch_install_dir" install
