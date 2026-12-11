@@ -5,7 +5,7 @@ https://ftp.gnu.org/gnu/binutils/binutils-2.46.0.tar.xz
 [vars]
 filesize=28548776
 sha512=32f880bb4f69351f4ae54a5d00359625c6c49d8e76624fb5cffdf174c79c8d3212f66225b81c12933c6ed59604ab652560773dd92fab384b930c97a9d4e1fdf2
-pkgver=3
+pkgver=4
 desc="provides linker, assembler and other utils to handle object files"
 no_unlink=1
 
@@ -47,6 +47,12 @@ if [ "$BINUTILS_DYNAMIC" = 1 ] ; then
 	static_ccflags=
 	config_lto_flags=--enable-lto
 fi
+
+# stage1+ binutils supports all BFD targets (e.g. objdump a PE
+# file, link EFI), stage0 keeps the native single target.
+targets=
+[ "$STAGE" = 0 ] || targets="--enable-targets=all"
+
 LDFLAGS="$static_ldflags $optldflags" \
 CC="$CC $static_ccflags" \
 CFLAGS="-D_GNU_SOURCE -D_LARGEFILE64_SOURCE $optcflags" \
@@ -55,7 +61,7 @@ CFLAGS="-D_GNU_SOURCE -D_LARGEFILE64_SOURCE $optcflags" \
   --enable-initfini-array \
   --disable-separate-code \
   --enable-deterministic-archives \
-  --disable-install-libbfd $config_arch_flags $config_lto_flags
+  --disable-install-libbfd $config_arch_flags $config_lto_flags $targets
 
 MAKE="make V=1 INFO_DEPS= infodir= MAKEINFO=false"
 $MAKE -j$MAKE_THREADS MAKE="$MAKE"
