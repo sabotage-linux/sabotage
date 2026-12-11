@@ -13,6 +13,9 @@ desc='qt6 gui toolkit, latest release'
 xcb-util-cursor
 python3-html5lib
 xkbcommon
+xcb-util
+xcb-util-image
+xcb-util-keysyms
 xcb-util-renderutil
 libressl
 glib
