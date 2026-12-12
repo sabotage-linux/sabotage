@@ -1,11 +1,11 @@
 [mirrors]
-https://github.com/microsoft/mimalloc/archive/v1.0.5.tar.gz
+https://github.com/microsoft/mimalloc/archive/refs/tags/v3.2.8.tar.gz
 
 [vars]
-filesize=477796
-sha512=5b8a6678a740f6fe10a0b340e0aaf432beaad3c25cf662fe0bd50d03cc6a28888692a97d2ab81f649c8703a5c6d8b38339aabf44a67d45d2f0a8d39f72dc60bb
-pkgver=1
-tarball=mimalloc-1.0.5.tar.gz
+filesize=1385082
+sha512=5830ceb1bf0d02f50fe586caaad87624ba8eba1bb66e68e8201894221cf6f51854f5a9667fc98358c3b430dae6f9bf529bfcb74d42debe6f40a487265053371c
+pkgver=2
+tarball=mimalloc-3.2.8.tar.gz
 
 [deps.host]
 cmake
