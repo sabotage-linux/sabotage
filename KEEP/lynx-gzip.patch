@@ -1,6 +1,6 @@
---- lynx2.8.9dev.8.org/src/HTFWriter.c
-+++ lynx2.8.9dev.8/src/HTFWriter.c
-@@ -1052,7 +1052,7 @@
+--- a/src/HTFWriter.c
++++ b/src/HTFWriter.c
+@@ -1431,7 +1431,7 @@
  		     * It's compressed with the modern gzip.  - FM
  		     */
  		    StrAllocCopy(uncompress_mask, program);
